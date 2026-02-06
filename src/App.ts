@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import express from "express";
 import cors from "cors";
-import multer from "multer";
+import { API_BASE_URL } from "./helpers/constantsAndHelpers";
 
 /**
  * Express application.
@@ -32,9 +32,6 @@ export async function createApp(config: AppConfig): Promise<Application> {
 	// Ensure the data directory exists
 	await fs.mkdir(datadir, { recursive: true });
 
-	// Configure multer to store file contents in memory
-	const upload = multer({ storage: multer.memoryStorage() });
-
 	// Make files in ../frontend/public accessible at http://localhost:<port>/
 	app.use(express.static("frontend/public"));
 
@@ -43,6 +40,10 @@ export async function createApp(config: AppConfig): Promise<Application> {
 	app.use(express.json());
 	app.use(express.raw({ type: "application/*", limit: "10mb" }));
 	app.use(cors());
+
+	// Root API route
+	const orgRouter = require("./routes/orgRoute").default;
+	app.use(`${API_BASE_URL}`, orgRouter);
 
 	// Basic message to verify REST API is available
 	// You can see the message by going to http://localhost:<port>/api

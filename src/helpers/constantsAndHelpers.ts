@@ -1,0 +1,22 @@
+export const API_BASE_URL = "/api/v1";
+export const ORGS_PREFIX = "orgs";
+export const COURSES_PREFIX = "courses";
+export const SECTIONS_PREFIX = "sections";
+
+export const MISSING = "required but missing";
+export const EXPECT_STRING = "expected a string";
+export const EXPECT_NUMBER = "expected a number";
+
+export const validationFailedResponse = (fields: any): { error: string; fields: any } => {
+	return {
+		error: "Validation failed",
+		fields,
+	};
+};
+
+export const notFoundResponse = (entity: string, id: string): { error: string; message: string } => {
+	return {
+		error: "Not found",
+		message: `no ${entity} with id '${id}'`,
+	};
+};
