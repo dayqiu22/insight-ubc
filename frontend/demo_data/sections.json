@@ -1,0 +1,79 @@
+[
+  {
+    "id": "23w101",
+    "instructor": "carter, paul",
+    "year": 2023,
+    "avg": 72.3,
+    "pass": 234,
+    "fail": 12,
+    "audit": 3,
+    "courseId": "cpsc210",
+    "orgId": "ubc"
+  },
+  {
+    "id": "23w102",
+    "instructor": "garcia, felix",
+    "year": 2023,
+    "avg": 74.8,
+    "pass": 198,
+    "fail": 8,
+    "audit": 2,
+    "courseId": "cpsc210",
+    "orgId": "ubc"
+  },
+  {
+    "id": "21w201",
+    "instructor": "holmes, reid",
+    "year": 2021,
+    "avg": 76.4,
+    "pass": 167,
+    "fail": 3,
+    "audit": 1,
+    "courseId": "cpsc310",
+    "orgId": "ubc"
+  },
+  {
+    "id": "21w202",
+    "instructor": "bradley, nick",
+    "year": 2021,
+    "avg": 77.1,
+    "pass": 172,
+    "fail": 1,
+    "audit": 0,
+    "courseId": "cpsc310",
+    "orgId": "ubc"
+  },
+  {
+    "id": "21w203",
+    "instructor": "park, john",
+    "year": 2021,
+    "avg": 85.2,
+    "pass": 102,
+    "fail": 4,
+    "audit": 2,
+    "courseId": "cpsc310",
+    "orgId": "ubc"
+  },
+  {
+    "id": "testsection1",
+    "instructor": "piao, jeff",
+    "year": 2001,
+    "avg": 11,
+    "pass": 21,
+    "fail": 0,
+    "audit": 1,
+    "courseId": "test123",
+    "orgId": "sfu"
+  },
+  {
+    "instructor": "something",
+    "year": 2000,
+    "avg": 12,
+    "pass": 3,
+    "fail": 1,
+    "audit": 1,
+    "id": "something new",
+    "courseId": "cpsc210",
+    "orgId": "ubc"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ubc",
+    "name": "The University of British Columbia"
+  },
+  {
+    "id": "sfu",
+    "name": "Simon Fraser University"
+  },
+  {
+    "id": "uvic",
+    "name": "University of Victoria"
+  }
+]
