@@ -1,54 +1,39 @@
 import { Request, Response } from "express";
-import { Course, Courses } from "../models/courses";
-import { Section, Sections, RawSection } from "../models/sections";
+import { RawCourse, Courses } from "../models/courses";
+import { Section, Sections } from "../models/sections";
 import "../helpers/constantsAndHelpers";
-import {
-	API_BASE_URL,
-	COURSES_PREFIX,
-	notFoundResponse,
-	ORGS_PREFIX,
-	SECTIONS_PREFIX,
-} from "../helpers/constantsAndHelpers";
+import { API_BASE_URL, COURSES_PREFIX, notFoundResponse, SECTIONS_PREFIX } from "../helpers/constantsAndHelpers";
 import { StatusCodes } from "http-status-codes";
 
 const courseModel = new Courses();
 const sectionModel = new Sections();
 
-const getCourseLinks = async (
-	orgId: string,
-	courseId: string
-): Promise<{ self: string; org: string; sections: string[] }> => {
-	const url = `${API_BASE_URL}/${ORGS_PREFIX}/${orgId}/${COURSES_PREFIX}/${courseId}`;
-	const sections = await sectionModel.getAllSectionsByCourse(orgId, courseId);
-	const sectionLinks = sections.map((section) => `${url}/${SECTIONS_PREFIX}/${section.id}`);
+const getCourseLinks = async (courseId: string): Promise<{ self: string; sections: string }> => {
+	const url = `${API_BASE_URL}/${COURSES_PREFIX}/${courseId}`;
+	const sections = `${url}/${SECTIONS_PREFIX}`;
 	return {
 		self: url,
-		org: `${API_BASE_URL}/${ORGS_PREFIX}/${orgId}`,
-		sections: sectionLinks,
+		sections: sections,
 	};
 };
 
 const getAllCourses = async (req: Request, res: Response): Promise<void> => {
-	const org: string = req.params.org;
-	const courses: Course[] = await courseModel.getAllCoursesByOrg(org);
+	const courses: RawCourse[] = await courseModel.getAllCourses();
 	const coursesWithLinks = await Promise.all(
 		courses.map(async (course) => {
-			const { orgId, ...rawCourse } = course;
-			const links = await getCourseLinks(orgId, course.id);
-			return { ...rawCourse, links };
+			const links = await getCourseLinks(course.id);
+			return { ...course, links };
 		})
 	);
 	res.status(StatusCodes.OK).json(coursesWithLinks);
 };
 
 const getCourseById = async (req: Request, res: Response): Promise<void> => {
-	const org: string = req.params.org;
 	const id: string = req.params.course;
-	const course: Course | null = await courseModel.getCourseByIdFromOrg(org, id);
+	const course: RawCourse | null = await courseModel.getCourseById(id);
 	if (course) {
-		const { orgId, ...rawCourse } = course;
-		const links = await getCourseLinks(orgId, course.id);
-		const courseWithLinks = { ...rawCourse, links };
+		const links = await getCourseLinks(course.id);
+		const courseWithLinks = { ...course, links };
 		res.status(StatusCodes.OK).json(courseWithLinks);
 	} else {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("course", id));
@@ -56,33 +41,24 @@ const getCourseById = async (req: Request, res: Response): Promise<void> => {
 };
 
 const putCourse = async (req: Request, res: Response): Promise<void> => {
-	const org: string = req.params.org;
 	const id: string = req.params.course;
-	const courseData: Course = { ...req.body, id, orgId: org };
-	const result = await courseModel.addUpdateCourseInOrg(courseData);
+	const courseData: RawCourse = { ...req.body, id };
+	const result = await courseModel.addUpdateCourse(courseData);
 	if (!result) {
 		res.status(StatusCodes.NO_CONTENT).send();
 	} else {
-		const { orgId, ...rawCourse } = result;
-		const links = await getCourseLinks(orgId, result.id);
-		const resultWithLinks = { ...rawCourse, links };
+		const links = await getCourseLinks(result.id);
+		const resultWithLinks = { ...result, links };
 		res.status(StatusCodes.CREATED).json(resultWithLinks);
 	}
 };
 
 const deleteCourse = async (req: Request, res: Response): Promise<void> => {
-	const org: string = req.params.org;
 	const id: string = req.params.course;
-	const deletedCourse: Course | null = await courseModel.deleteCourseFromOrg(org, id);
+	const deletedCourse: RawCourse | null = await courseModel.deleteCourse(id);
 	if (deletedCourse) {
-		const { orgId, ...rawCourse } = deletedCourse;
-		const sections: Section[] = await sectionModel.getAllSectionsByCourse(orgId, id);
-		const rawSections: RawSection[] = sections.map((section) => {
-			const { orgId: orgId2, courseId, ...rawSection } = section;
-			return rawSection;
-		});
-		await sectionModel.deleteAllSectionsFromCourse(orgId, id);
-		const courseWithSections = { ...rawCourse, sections: rawSections };
+		const deletedCount = await sectionModel.deleteAllSectionsFromCourse(id);
+		const courseWithSections = { ...deletedCourse, sections: deletedCount };
 		res.status(StatusCodes.OK).json(courseWithSections);
 	} else {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("course", id));

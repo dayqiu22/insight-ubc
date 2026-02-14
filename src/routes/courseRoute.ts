@@ -1,21 +1,18 @@
 import { Router } from "express";
 import { getAllCourses, getCourseById, putCourse, deleteCourse } from "../controllers/courseController";
-import { SECTIONS_PREFIX } from "../helpers/constantsAndHelpers";
-import { organizationExists, validateCourseBody } from "../middleware/validation";
+import { COURSES_PREFIX, SECTIONS_PREFIX } from "../helpers/constantsAndHelpers";
+import { validateCourseBody } from "../middleware/validation";
 
 const router = Router({ mergeParams: true });
 const sectionRouter = require("./sectionRoute").default;
 
-// Middleware to check if parent organization exists
-router.use(organizationExists);
-
-router.get(`/`, getAllCourses);
-router.get(`/:course`, getCourseById);
+router.get(`/${COURSES_PREFIX}`, getAllCourses);
+router.get(`/${COURSES_PREFIX}/:course`, getCourseById);
 // Middleware to validate course body for PUT
-router.put(`/:course`, validateCourseBody, putCourse);
-router.delete(`/:course`, deleteCourse);
+router.put(`/${COURSES_PREFIX}/:course`, validateCourseBody, putCourse);
+router.delete(`/${COURSES_PREFIX}/:course`, deleteCourse);
 
 // Nested section routes
-router.use(`/:course/${SECTIONS_PREFIX}`, sectionRouter);
+router.use(`/${COURSES_PREFIX}/:course/${SECTIONS_PREFIX}`, sectionRouter);
 
 export default router;

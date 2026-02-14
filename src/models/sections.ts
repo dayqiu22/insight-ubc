@@ -13,7 +13,6 @@ export interface RawSection {
 
 export interface Section extends RawSection {
 	courseId: string;
-	orgId: string;
 }
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
@@ -38,22 +37,20 @@ export class Sections {
 		await fs.writeFile(DATA_FILE, JSON.stringify(sections, null, 2));
 	}
 
-	public async getAllSectionsByCourse(orgId: string, courseId: string): Promise<Section[]> {
+	public async getAllSectionsByCourse(courseId: string): Promise<Section[]> {
 		const sections = await this.loadSections();
-		return sections.filter((section) => section.courseId === courseId && section.orgId === orgId);
+		return sections.filter((section) => section.courseId === courseId);
 	}
 
-	public async getSectionByIdFromCourse(orgId: string, courseId: string, id: string): Promise<Section | null> {
+	public async getSectionByIdFromCourse(courseId: string, id: string): Promise<Section | null> {
 		const sections = await this.loadSections();
-		const section = sections.find((s) => s.id === id && s.courseId === courseId && s.orgId === orgId);
+		const section = sections.find((s) => s.id === id && s.courseId === courseId);
 		return section || null;
 	}
 
-	public async deleteSectionFromCourse(orgId: string, courseId: string, id: string): Promise<Section | null> {
+	public async deleteSectionFromCourse(courseId: string, id: string): Promise<Section | null> {
 		const sections = await this.loadSections();
-		const index = sections.findIndex(
-			(section) => section.id === id && section.courseId === courseId && section.orgId === orgId
-		);
+		const index = sections.findIndex((section) => section.id === id && section.courseId === courseId);
 		if (index === -1) {
 			return null;
 		}
@@ -65,14 +62,7 @@ export class Sections {
 	public async addUpdateSectionInCourse(newSection: Section): Promise<Section | void> {
 		const sections = await this.loadSections();
 		const index = sections.findIndex((section) => {
-			if (section.id === newSection.id) {
-				if (section.courseId === newSection.courseId) {
-					if (section.orgId === newSection.orgId) {
-						return true;
-					}
-				}
-			}
-			return false;
+			return section.id === newSection.id && section.courseId === newSection.courseId;
 		});
 		if (index === -1) {
 			sections.push(newSection);
@@ -86,11 +76,15 @@ export class Sections {
 		return;
 	}
 
-	public async deleteAllSectionsFromCourse(orgId: string, courseId: string): Promise<void> {
+	public async deleteAllSectionsFromCourse(courseId: string): Promise<number> {
 		const sections = await this.loadSections();
 		const filteredSections = sections.filter((section) => {
-			return !(section.courseId === courseId && section.orgId === orgId);
+			return !(section.courseId === courseId);
 		});
 		await this.writeSections(filteredSections);
+
+		const sectionsCount = sections.length;
+		const deletedCount = sectionsCount - filteredSections.length;
+		return deletedCount;
 	}
 }
