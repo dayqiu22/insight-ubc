@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { Organization, Organizations } from "../models/organizations";
-import { Course, Courses } from "../models/courses";
+import { RawCourse, Courses } from "../models/courses";
 import {
 	validationFailedResponse,
 	notFoundResponse,
@@ -10,23 +9,11 @@ import {
 } from "../helpers/constantsAndHelpers";
 import StatusCodes from "http-status-codes";
 
-const orgModel = new Organizations();
 const courseModel = new Courses();
 
-const organizationExists = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-	const orgId: string = req.params.org;
-	const org: Organization | null = await orgModel.getOrganizationById(orgId);
-	if (!org) {
-		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("org", orgId));
-		return;
-	}
-	next();
-};
-
 const courseExists = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-	const orgId: string = req.params.org;
 	const id: string = req.params.course;
-	const course: Course | null = await courseModel.getCourseByIdFromOrg(orgId, id);
+	const course: RawCourse | null = await courseModel.getCourseById(id);
 	if (!course) {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("course", id));
 		return;
@@ -41,23 +28,6 @@ const validateStringField = (value: any, fieldName: string, fields: any): any =>
 		fields[fieldName] = EXPECT_STRING;
 	}
 	return fields;
-};
-
-const validateOrgBody = (req: Request, res: Response, next: NextFunction): void => {
-	let fields: any = {};
-	if (!req.body) {
-		fields.name = MISSING;
-		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
-		return;
-	}
-
-	const { name } = req.body;
-	fields = validateStringField(name, "name", fields);
-	if (Object.keys(fields).length > 0) {
-		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
-		return;
-	}
-	next();
 };
 
 const validateCourseBody = (req: Request, res: Response, next: NextFunction): void => {
@@ -142,4 +112,4 @@ const validateSectionBody = (req: Request, res: Response, next: NextFunction): v
 	next();
 };
 
-export { organizationExists, courseExists, validateOrgBody, validateCourseBody, validateSectionBody };
+export { courseExists, validateCourseBody, validateSectionBody };

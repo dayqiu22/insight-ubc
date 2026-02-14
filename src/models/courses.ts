@@ -8,24 +8,20 @@ export interface RawCourse {
 	code: string;
 }
 
-export interface Course extends RawCourse {
-	orgId: string;
-}
-
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "courses.json");
 
 export class Courses {
-	private async loadCourses(): Promise<Course[]> {
+	private async loadCourses(): Promise<RawCourse[]> {
 		try {
 			const data = await fs.readFile(DATA_FILE, "utf-8");
-			return JSON.parse(data) as Course[];
+			return JSON.parse(data) as RawCourse[];
 		} catch {
 			return [];
 		}
 	}
 
-	private async writeCourses(courses: Course[]): Promise<void> {
+	private async writeCourses(courses: RawCourse[]): Promise<void> {
 		const dir = path.dirname(DATA_FILE);
 		try {
 			await fs.access(dir, fs.constants.F_OK);
@@ -35,20 +31,19 @@ export class Courses {
 		await fs.writeFile(DATA_FILE, JSON.stringify(courses, null, 2));
 	}
 
-	public async getAllCoursesByOrg(orgId: string): Promise<Course[]> {
-		const courses = await this.loadCourses();
-		return courses.filter((course) => course.orgId === orgId);
+	public async getAllCourses(): Promise<RawCourse[]> {
+		return this.loadCourses();
 	}
 
-	public async getCourseByIdFromOrg(orgId: string, id: string): Promise<Course | null> {
+	public async getCourseById(id: string): Promise<RawCourse | null> {
 		const courses = await this.loadCourses();
-		const course = courses.find((c) => c.id === id && c.orgId === orgId);
+		const course = courses.find((c) => c.id === id);
 		return course || null;
 	}
 
-	public async deleteCourseFromOrg(orgId: string, id: string): Promise<Course | null> {
+	public async deleteCourse(id: string): Promise<RawCourse | null> {
 		const courses = await this.loadCourses();
-		const index = courses.findIndex((course) => course.id === id && course.orgId === orgId);
+		const index = courses.findIndex((course) => course.id === id);
 		if (index === -1) {
 			return null;
 		}
@@ -57,9 +52,9 @@ export class Courses {
 		return deletedCourse;
 	}
 
-	public async addUpdateCourseInOrg(newCourse: Course): Promise<Course | void> {
+	public async addUpdateCourse(newCourse: RawCourse): Promise<RawCourse | void> {
 		const courses = await this.loadCourses();
-		const index = courses.findIndex((course) => course.id === newCourse.id && course.orgId === newCourse.orgId);
+		const index = courses.findIndex((course) => course.id === newCourse.id);
 		if (index === -1) {
 			courses.push(newCourse);
 			await this.writeCourses(courses);
@@ -70,11 +65,5 @@ export class Courses {
 		courses[index] = updatedCourse;
 		await this.writeCourses(courses);
 		return;
-	}
-
-	public async deleteAllCoursesFromOrg(orgId: string): Promise<void> {
-		const courses = await this.loadCourses();
-		const filteredCourses = courses.filter((course) => course.orgId !== orgId);
-		await this.writeCourses(filteredCourses);
 	}
 }

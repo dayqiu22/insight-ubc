@@ -1,5 +1,4 @@
 export const API_BASE_URL = "/api/v1";
-export const ORGS_PREFIX = "orgs";
 export const COURSES_PREFIX = "courses";
 export const SECTIONS_PREFIX = "sections";
 

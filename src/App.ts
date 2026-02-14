@@ -42,8 +42,8 @@ export async function createApp(config: AppConfig): Promise<Application> {
 	app.use(cors());
 
 	// Root API route
-	const orgRouter = require("./routes/orgRoute").default;
-	app.use(`${API_BASE_URL}`, orgRouter);
+	const courseRouter = require("./routes/courseRoute").default;
+	app.use(`${API_BASE_URL}`, courseRouter);
 
 	// Basic message to verify REST API is available
 	// You can see the message by going to http://localhost:<port>/api
