@@ -35,11 +35,11 @@ body {
 /* Main Content */
 .app-content {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(2, minmax(320px, 1fr));
 	gap: 1.5rem;
 	padding: 2rem;
 	flex: 1;
-	max-width: 1800px;
+	max-width: 1400px;
 	margin: 0 auto;
 	width: 100%;
 }
@@ -69,12 +69,8 @@ body {
 	color: #495057;
 }
 
-.orgs-column .column-header {
-	border-left: 4px solid #667eea;
-}
-
 .courses-column .column-header {
-	border-left: 4px solid #f093fb;
+	border-left: 4px solid #667eea;
 }
 
 .sections-column .column-header {
@@ -86,6 +82,12 @@ body {
 	padding: 1rem;
 	overflow-y: auto;
 	flex: 1;
+}
+
+.list-summary {
+	color: #6c757d;
+	font-size: 0.9rem;
+	margin-bottom: 0.75rem;
 }
 
 /* Cards */
