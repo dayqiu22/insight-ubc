@@ -1,12 +1,3 @@
-export interface Organization {
-	id: string;
-	name: string;
-	links: {
-		self: string;
-		courses: string[];
-	};
-}
-
 export interface Course {
 	id: string;
 	title: string;
@@ -14,8 +5,7 @@ export interface Course {
 	code: string;
 	links: {
 		self: string;
-		org: string;
-		sections: string[];
+		sections: string;
 	};
 }
 
@@ -31,6 +21,13 @@ export interface Section {
 		self: string;
 		course: string;
 	};
+}
+
+export interface PaginatedList<T> {
+	total: number;
+	limit: number;
+	offset: number;
+	items: T[];
 }
 
 export interface ValidationError {
