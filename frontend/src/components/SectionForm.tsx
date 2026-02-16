@@ -3,14 +3,13 @@ import type { Section } from "../types";
 import { createSection, updateSection } from "../api/uniflow";
 
 interface Props {
-	orgId: string;
 	courseId: string;
 	section: Section | null;
 	onSuccess: () => void;
 	onCancel: () => void;
 }
 
-export default function SectionForm({ orgId, courseId, section, onSuccess, onCancel }: Props) {
+export default function SectionForm({ courseId, section, onSuccess, onCancel }: Props) {
 	const [sectionId, setSectionId] = useState(section?.id || "");
 	const [instructor, setInstructor] = useState(section?.instructor || "");
 	const [year, setYear] = useState(section?.year?.toString() || "");
@@ -28,7 +27,6 @@ export default function SectionForm({ orgId, courseId, section, onSuccess, onCan
 		setFieldErrors({});
 		setSubmitting(true);
 
-		// Parse numbers
 		const yearNum = parseInt(year, 10);
 		const avgNum = parseFloat(avg);
 		const passNum = parseInt(pass, 10);
@@ -46,9 +44,9 @@ export default function SectionForm({ orgId, courseId, section, onSuccess, onCan
 			};
 
 			if (section) {
-				await updateSection(orgId, courseId, section.id, data);
+				await updateSection(courseId, section.id, data);
 			} else {
-				await createSection(orgId, courseId, sectionId, data);
+				await createSection(courseId, sectionId, data);
 			}
 			onSuccess();
 		} catch (err: any) {

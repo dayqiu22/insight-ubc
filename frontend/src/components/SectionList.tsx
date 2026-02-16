@@ -3,27 +3,27 @@ import type { Section } from "../types";
 import { getSections, deleteSection } from "../api/uniflow";
 
 interface Props {
-	orgId: string;
 	courseId: string;
 	onEdit: (section: Section) => void;
-	onDelete: () => void;
 }
 
-export default function SectionList({ orgId, courseId, onEdit, onDelete }: Props) {
+export default function SectionList({ courseId, onEdit }: Props) {
 	const [sections, setSections] = useState<Section[]>([]);
+	const [total, setTotal] = useState(0);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		loadSections();
-	}, [orgId, courseId]);
+		void loadSections();
+	}, [courseId]);
 
 	const loadSections = async () => {
 		try {
 			setLoading(true);
 			setError(null);
-			const data = await getSections(orgId, courseId);
-			setSections(data);
+			const data = await getSections(courseId);
+			setSections(data.items);
+			setTotal(data.total);
 		} catch (err: any) {
 			setError(err.message || "Failed to load sections");
 		} finally {
@@ -38,11 +38,10 @@ export default function SectionList({ orgId, courseId, onEdit, onDelete }: Props
 		}
 
 		try {
-			await deleteSection(orgId, courseId, section.id);
-			loadSections();
-			onDelete();
-		} catch (error: any) {
-			alert(`Failed to delete section: ${error.message || "Unknown error"}`);
+			await deleteSection(courseId, section.id);
+			await loadSections();
+		} catch (deleteError: any) {
+			alert(`Failed to delete section: ${deleteError.message || "Unknown error"}`);
 		}
 	};
 
@@ -65,6 +64,7 @@ export default function SectionList({ orgId, courseId, onEdit, onDelete }: Props
 
 	return (
 		<div className="list">
+			<div className="list-summary">Showing {sections.length} of {total} sections</div>
 			{sections.map((section) => (
 				<div key={section.id} className="card">
 					<div className="card-header">
