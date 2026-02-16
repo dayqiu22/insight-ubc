@@ -1,4 +1,4 @@
-import type { Organization, Course, Section } from "../types";
+import type { Course, Section, PaginatedList } from "../types";
 
 const API_BASE = "/api/v1";
 
@@ -8,6 +8,26 @@ type ApiError = {
 	error: string;
 	message: string;
 	fields?: StringMap;
+};
+
+type PaginationParams = {
+	limit?: number;
+	offset?: number;
+};
+
+export type CoursePayload = {
+	title: string;
+	dept: string;
+	code: string;
+};
+
+export type SectionPayload = {
+	instructor: string;
+	year: number;
+	avg: number;
+	pass: number;
+	fail: number;
+	audit: number;
 };
 
 function asObject(value: unknown): JsonObject | null {
@@ -34,14 +54,6 @@ function asNumber(value: unknown, fallback = 0): number {
 	}
 
 	return fallback;
-}
-
-function asStringArray(value: unknown): string[] {
-	if (!Array.isArray(value)) {
-		return [];
-	}
-
-	return value.filter((item): item is string => typeof item === "string");
 }
 
 function toStringMap(value: unknown): StringMap | undefined {
@@ -104,28 +116,11 @@ async function handleResponse(response: Response): Promise<unknown> {
 	}
 }
 
-function normalizeOrganization(value: unknown): Organization {
+function normalizeCourse(value: unknown): Course {
 	const raw = asObject(value) ?? {};
 	const links = asObject(raw.links) ?? {};
 	const id = asString(raw.id);
-	const defaultSelf = `${API_BASE}/orgs/${id}`;
-
-	return {
-		id,
-		name: asString(raw.name),
-		links: {
-			self: asString(links.self, defaultSelf),
-			courses: asStringArray(links.courses),
-		},
-	};
-}
-
-function normalizeCourse(value: unknown, fallbackOrgId: string): Course {
-	const raw = asObject(value) ?? {};
-	const links = asObject(raw.links) ?? {};
-	const id = asString(raw.id);
-	const orgLink = asString(links.org, `${API_BASE}/orgs/${fallbackOrgId}`);
-	const defaultSelf = `${orgLink}/courses/${id}`;
+	const defaultSelf = `${API_BASE}/courses/${id}`;
 
 	return {
 		id,
@@ -134,17 +129,16 @@ function normalizeCourse(value: unknown, fallbackOrgId: string): Course {
 		code: asString(raw.code),
 		links: {
 			self: asString(links.self, defaultSelf),
-			org: orgLink,
-			sections: asStringArray(links.sections),
+			sections: asString(links.sections, `${defaultSelf}/sections`),
 		},
 	};
 }
 
-function normalizeSection(value: unknown, fallbackOrgId: string, fallbackCourseId: string): Section {
+function normalizeSection(value: unknown, fallbackCourseId: string): Section {
 	const raw = asObject(value) ?? {};
 	const links = asObject(raw.links) ?? {};
 	const id = asString(raw.id);
-	const courseLink = asString(links.course, `${API_BASE}/orgs/${fallbackOrgId}/courses/${fallbackCourseId}`);
+	const courseLink = asString(links.course, `${API_BASE}/courses/${fallbackCourseId}`);
 	const defaultSelf = `${courseLink}/sections/${id}`;
 
 	return {
@@ -162,86 +156,111 @@ function normalizeSection(value: unknown, fallbackOrgId: string, fallbackCourseI
 	};
 }
 
-// ORGANIZATION API
-
-export async function getOrganizations(): Promise<Organization[]> {
-	const response = await fetch(`${API_BASE}/orgs`);
-	const payload = await handleResponse(response);
-	if (!Array.isArray(payload)) {
-		return [];
+function normalizePaginatedList<T>(
+	payload: unknown,
+	normalizeItem: (item: unknown) => T
+): PaginatedList<T> {
+	if (Array.isArray(payload)) {
+		const items = payload.map((item) => normalizeItem(item));
+		return {
+			total: items.length,
+			limit: items.length,
+			offset: 0,
+			items,
+		};
 	}
-	return payload.map((item) => normalizeOrganization(item));
+
+	const raw = asObject(payload);
+	if (!raw) {
+		return { total: 0, limit: 0, offset: 0, items: [] };
+	}
+
+	const rawItems = Array.isArray(raw.items) ? raw.items : [];
+	const items = rawItems.map((item) => normalizeItem(item));
+
+	return {
+		total: asNumber(raw.total, items.length),
+		limit: asNumber(raw.limit, items.length),
+		offset: asNumber(raw.offset, 0),
+		items,
+	};
 }
 
-export async function getOrganization(orgId: string): Promise<Organization> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}`);
+function buildPaginationQuery(params?: PaginationParams): string {
+	const searchParams = new URLSearchParams();
+	if (typeof params?.limit === "number") {
+		searchParams.set("limit", `${params.limit}`);
+	}
+	if (typeof params?.offset === "number") {
+		searchParams.set("offset", `${params.offset}`);
+	}
+
+	const query = searchParams.toString();
+	return query.length > 0 ? `?${query}` : "";
+}
+
+export async function getCourses(params?: PaginationParams): Promise<PaginatedList<Course>> {
+	const response = await fetch(`${API_BASE}/courses${buildPaginationQuery(params)}`);
 	const payload = await handleResponse(response);
-	return normalizeOrganization(payload);
+	return normalizePaginatedList(payload, normalizeCourse);
 }
 
-export async function createOrganization(orgId: string, name: string): Promise<Organization> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}`, {
+export async function getCourse(courseId: string): Promise<Course> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}`);
+	const payload = await handleResponse(response);
+	return normalizeCourse(payload);
+}
+
+export async function createCourse(courseId: string, data: CoursePayload): Promise<Course> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ name }),
+		body: JSON.stringify(data),
 	});
 	const payload = await handleResponse(response);
-	return normalizeOrganization(payload);
+	return normalizeCourse(payload);
 }
 
-export async function updateOrganization(orgId: string, name: string): Promise<void> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}`, {
+export async function updateCourse(courseId: string, data: CoursePayload): Promise<void> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ name }),
+		body: JSON.stringify(data),
 	});
 	await handleResponse(response);
 }
 
-export async function deleteOrganization(orgId: string): Promise<void> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}`, {
+export async function deleteCourse(courseId: string): Promise<void> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}`, {
 		method: "DELETE",
 	});
 	await handleResponse(response);
 }
 
-// COURSE API
-
-export async function getCourses(orgId: string): Promise<Course[]> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses`);
+export async function getSections(courseId: string, params?: PaginationParams): Promise<PaginatedList<Section>> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}/sections${buildPaginationQuery(params)}`);
 	const payload = await handleResponse(response);
-	if (!Array.isArray(payload)) {
-		return [];
-	}
-	return payload.map((item) => normalizeCourse(item, orgId));
+	return normalizePaginatedList(payload, (item) => normalizeSection(item, courseId));
 }
 
-export async function getCourse(orgId: string, courseId: string): Promise<Course> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}`);
+export async function getSection(courseId: string, sectionId: string): Promise<Section> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`);
 	const payload = await handleResponse(response);
-	return normalizeCourse(payload, orgId);
+	return normalizeSection(payload, courseId);
 }
 
-export async function createCourse(
-	orgId: string,
-	courseId: string,
-	data: { title: string; dept: string; code: string }
-): Promise<Course> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}`, {
+export async function createSection(courseId: string, sectionId: string, data: SectionPayload): Promise<Section> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(data),
 	});
 	const payload = await handleResponse(response);
-	return normalizeCourse(payload, orgId);
+	return normalizeSection(payload, courseId);
 }
 
-export async function updateCourse(
-	orgId: string,
-	courseId: string,
-	data: { title: string; dept: string; code: string }
-): Promise<void> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}`, {
+export async function updateSection(courseId: string, sectionId: string, data: SectionPayload): Promise<void> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(data),
@@ -249,75 +268,8 @@ export async function updateCourse(
 	await handleResponse(response);
 }
 
-export async function deleteCourse(orgId: string, courseId: string): Promise<void> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}`, {
-		method: "DELETE",
-	});
-	await handleResponse(response);
-}
-
-// SECTION API
-
-export async function getSections(orgId: string, courseId: string): Promise<Section[]> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}/sections`);
-	const payload = await handleResponse(response);
-	if (!Array.isArray(payload)) {
-		return [];
-	}
-	return payload.map((item) => normalizeSection(item, orgId, courseId));
-}
-
-export async function getSection(orgId: string, courseId: string, sectionId: string): Promise<Section> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}/sections/${sectionId}`);
-	const payload = await handleResponse(response);
-	return normalizeSection(payload, orgId, courseId);
-}
-
-export async function createSection(
-	orgId: string,
-	courseId: string,
-	sectionId: string,
-	data: {
-		instructor: string;
-		year: number;
-		avg: number;
-		pass: number;
-		fail: number;
-		audit: number;
-	}
-): Promise<Section> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}/sections/${sectionId}`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(data),
-	});
-	const payload = await handleResponse(response);
-	return normalizeSection(payload, orgId, courseId);
-}
-
-export async function updateSection(
-	orgId: string,
-	courseId: string,
-	sectionId: string,
-	data: {
-		instructor: string;
-		year: number;
-		avg: number;
-		pass: number;
-		fail: number;
-		audit: number;
-	}
-): Promise<void> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}/sections/${sectionId}`, {
-		method: "PUT",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(data),
-	});
-	await handleResponse(response);
-}
-
-export async function deleteSection(orgId: string, courseId: string, sectionId: string): Promise<void> {
-	const response = await fetch(`${API_BASE}/orgs/${orgId}/courses/${courseId}/sections/${sectionId}`, {
+export async function deleteSection(courseId: string, sectionId: string): Promise<void> {
+	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`, {
 		method: "DELETE",
 	});
 	await handleResponse(response);
