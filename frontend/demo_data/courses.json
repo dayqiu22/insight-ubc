@@ -3,49 +3,36 @@
     "id": "cpsc110",
     "title": "Computation, Programs, and Programming",
     "dept": "Computer Science",
-    "code": "110",
-    "orgId": "ubc"
+    "code": "110"
   },
   {
     "id": "cpsc210",
     "title": "Software Construction",
     "dept": "Computer Science",
-    "code": "210",
-    "orgId": "ubc"
+    "code": "210"
   },
   {
     "id": "cpsc310",
     "title": "Introduction to Software Engineering",
     "dept": "Computer Science",
-    "code": "310",
-    "orgId": "ubc"
+    "code": "310"
   },
   {
     "id": "cmpt120",
     "title": "Introduction to Computing Science and Programming I",
     "dept": "Computing Science",
-    "code": "120",
-    "orgId": "sfu"
+    "code": "120"
   },
   {
     "id": "cmpt213",
     "title": "Object-Oriented Design in Java",
     "dept": "Computing Science",
-    "code": "213",
-    "orgId": "sfu"
-  },
-  {
-    "id": "test123",
-    "title": "another test",
-    "dept": "CS",
-    "code": "123",
-    "orgId": "sfu"
+    "code": "213"
   },
   {
     "id": "seng321",
     "title": "Requirements Engineering",
     "dept": "Software Engineering",
-    "code": "321",
-    "orgId": "uvic"
+    "code": "321"
   }
 ]

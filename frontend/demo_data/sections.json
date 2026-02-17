@@ -7,8 +7,7 @@
     "pass": 234,
     "fail": 12,
     "audit": 3,
-    "courseId": "cpsc210",
-    "orgId": "ubc"
+    "courseId": "cpsc210"
   },
   {
     "id": "23w102",
@@ -18,8 +17,7 @@
     "pass": 198,
     "fail": 8,
     "audit": 2,
-    "courseId": "cpsc210",
-    "orgId": "ubc"
+    "courseId": "cpsc210"
   },
   {
     "id": "21w201",
@@ -29,8 +27,7 @@
     "pass": 167,
     "fail": 3,
     "audit": 1,
-    "courseId": "cpsc310",
-    "orgId": "ubc"
+    "courseId": "cpsc310"
   },
   {
     "id": "21w202",
@@ -40,8 +37,7 @@
     "pass": 172,
     "fail": 1,
     "audit": 0,
-    "courseId": "cpsc310",
-    "orgId": "ubc"
+    "courseId": "cpsc310"
   },
   {
     "id": "21w203",
@@ -51,19 +47,7 @@
     "pass": 102,
     "fail": 4,
     "audit": 2,
-    "courseId": "cpsc310",
-    "orgId": "ubc"
-  },
-  {
-    "id": "testsection1",
-    "instructor": "piao, jeff",
-    "year": 2001,
-    "avg": 11,
-    "pass": 21,
-    "fail": 0,
-    "audit": 1,
-    "courseId": "test123",
-    "orgId": "sfu"
+    "courseId": "cpsc310"
   },
   {
     "instructor": "something",
@@ -73,7 +57,6 @@
     "fail": 1,
     "audit": 1,
     "id": "something new",
-    "courseId": "cpsc210",
-    "orgId": "ubc"
+    "courseId": "cpsc210"
   }
 ]

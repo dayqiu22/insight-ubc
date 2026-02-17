@@ -3,13 +3,12 @@ import type { Course } from "../types";
 import { createCourse, updateCourse } from "../api/uniflow";
 
 interface Props {
-	orgId: string;
 	course: Course | null;
 	onSuccess: () => void;
 	onCancel: () => void;
 }
 
-export default function CourseForm({ orgId, course, onSuccess, onCancel }: Props) {
+export default function CourseForm({ course, onSuccess, onCancel }: Props) {
 	const [courseId, setCourseId] = useState(course?.id || "");
 	const [title, setTitle] = useState(course?.title || "");
 	const [dept, setDept] = useState(course?.dept || "");
@@ -26,9 +25,9 @@ export default function CourseForm({ orgId, course, onSuccess, onCancel }: Props
 
 		try {
 			if (course) {
-				await updateCourse(orgId, course.id, { title, dept, code });
+				await updateCourse(course.id, { title, dept, code });
 			} else {
-				await createCourse(orgId, courseId, { title, dept, code });
+				await createCourse(courseId, { title, dept, code });
 			}
 			onSuccess();
 		} catch (err: any) {

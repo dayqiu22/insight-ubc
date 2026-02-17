@@ -3,28 +3,29 @@ import type { Course } from "../types";
 import { getCourses, deleteCourse } from "../api/uniflow";
 
 interface Props {
-	orgId: string;
 	selectedCourse: string | null;
 	onSelect: (courseId: string) => void;
 	onEdit: (course: Course) => void;
-	onDelete: () => void;
+	onDelete: (courseId: string) => void;
 }
 
-export default function CourseList({ orgId, selectedCourse, onSelect, onEdit, onDelete }: Props) {
+export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete }: Props) {
 	const [courses, setCourses] = useState<Course[]>([]);
+	const [total, setTotal] = useState(0);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		loadCourses();
-	}, [orgId]);
+		void loadCourses();
+	}, []);
 
 	const loadCourses = async () => {
 		try {
 			setLoading(true);
 			setError(null);
-			const data = await getCourses(orgId);
-			setCourses(data);
+			const data = await getCourses();
+			setCourses(data.items);
+			setTotal(data.total);
 		} catch (err: any) {
 			setError(err.message || "Failed to load courses");
 		} finally {
@@ -39,11 +40,11 @@ export default function CourseList({ orgId, selectedCourse, onSelect, onEdit, on
 		}
 
 		try {
-			await deleteCourse(orgId, course.id);
-			loadCourses();
-			onDelete();
-		} catch (error: any) {
-			alert(`Failed to delete course: ${error.message || "Unknown error"}`);
+			await deleteCourse(course.id);
+			await loadCourses();
+			onDelete(course.id);
+		} catch (deleteError: any) {
+			alert(`Failed to delete course: ${deleteError.message || "Unknown error"}`);
 		}
 	};
 
@@ -66,6 +67,7 @@ export default function CourseList({ orgId, selectedCourse, onSelect, onEdit, on
 
 	return (
 		<div className="list">
+			<div className="list-summary">Showing {courses.length} of {total} courses</div>
 			{courses.map((course) => (
 				<div
 					key={course.id}
@@ -84,10 +86,9 @@ export default function CourseList({ orgId, selectedCourse, onSelect, onEdit, on
 						</div>
 					</div>
 					<div className="card-meta">
-						<span className="badge">
-							{course.dept} {course.code}
-						</span>
-						<span className="badge">{course.links.sections.length} sections</span>
+						<span className="badge">{course.dept}</span>
+						<span className="badge">{course.code}</span>
+						<span className="badge">{course.id}</span>
 					</div>
 				</div>
 			))}
