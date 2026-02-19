@@ -37,6 +37,15 @@ export interface IngestParseStats {
 	recordsSkipped: number;
 }
 
+export interface IngestApplyStats {
+	courses_seen: number;
+	courses_added: number;
+	courses_modified: number;
+	sections_seen: number;
+	sections_added: number;
+	sections_modified: number;
+}
+
 export interface IngestParseSuccess {
 	ok: true;
 	stats: IngestParseStats;
