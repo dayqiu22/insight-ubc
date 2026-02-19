@@ -35,6 +35,10 @@ export class Courses {
 		return this.loadCourses();
 	}
 
+	public async replaceAllCourses(courses: RawCourse[]): Promise<void> {
+		await this.writeCourses(courses);
+	}
+
 	public async getCourseById(id: string): Promise<RawCourse | null> {
 		const courses = await this.loadCourses();
 		const course = courses.find((c) => c.id === id);
