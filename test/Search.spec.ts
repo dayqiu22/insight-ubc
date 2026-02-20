@@ -40,31 +40,26 @@ describe("REST API v1 search endpoint", function () {
 
 	beforeEach(async () => {
 		app = await createApp({ datadir });
-
 		await request(app).put(`${API_PREFIX}/courses/cpsc111`).send({
 			title: "Theory of Computation",
 			dept: "CPSC",
 			code: "111",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/cpsc222`).send({
 			title: "Algorithmic Analysis",
 			dept: "CPSC",
 			code: "222",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/math333`).send({
 			title: "Theory of Topology",
 			dept: "MATH",
 			code: "333",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/math444`).send({
 			title: "Linear Analysis",
 			dept: "MATH",
 			code: "444",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/cpsc111/sections/25w01`).send({
 			avg: 85,
 			pass: 100,
@@ -73,7 +68,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2025,
 			instructor: "smith, john",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/cpsc111/sections/25w02`).send({
 			avg: 90,
 			pass: 80,
@@ -82,7 +76,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2025,
 			instructor: "doe, jane",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/cpsc222/sections/26w01`).send({
 			avg: 75,
 			pass: 70,
@@ -91,7 +84,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "brown, alice",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/cpsc222/sections/26w02`).send({
 			avg: 80,
 			pass: 90,
@@ -100,7 +92,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "johnson, bob",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/math333/sections/26w01`).send({
 			avg: 88,
 			pass: 60,
@@ -946,7 +937,7 @@ describe("REST API v1 search endpoint", function () {
 			fields: {
 				kind: MISSING,
 				query: MISSING,
-			}
+			},
 		});
 	});
 
@@ -961,7 +952,7 @@ describe("REST API v1 search endpoint", function () {
 			fields: {
 				kind: "expected to be course_offerings",
 				query: EXPECT_OBJECT,
-			}
+			},
 		});
 	});
 

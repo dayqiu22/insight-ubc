@@ -399,7 +399,10 @@ describe("REST API v1 sections endpoints", function () {
 				pass: 160,
 				fail: 2,
 				audit: 1,
-				links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w201`, course: `${API_PREFIX}/courses/cpsc310` },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 			{
 				id: "25w202",
@@ -409,7 +412,10 @@ describe("REST API v1 sections endpoints", function () {
 				pass: 150,
 				fail: 5,
 				audit: 0,
-				links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w202`, course: `${API_PREFIX}/courses/cpsc310` },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 		]);
 	});
@@ -583,7 +589,10 @@ describe("REST API v1 comprehensive test", function () {
 				pass: 160,
 				fail: 2,
 				audit: 1,
-				links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w201`, course: `${API_PREFIX}/courses/cpsc310` },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 			{
 				id: "25w202",
@@ -593,7 +602,10 @@ describe("REST API v1 comprehensive test", function () {
 				pass: 150,
 				fail: 5,
 				audit: 0,
-				links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w202`, course: `${API_PREFIX}/courses/cpsc310` },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 		]);
 
@@ -622,7 +634,10 @@ describe("REST API v1 comprehensive test", function () {
 				pass: 150,
 				fail: 5,
 				audit: 0,
-				links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w202`, course: `${API_PREFIX}/courses/cpsc310` },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 		]);
 
