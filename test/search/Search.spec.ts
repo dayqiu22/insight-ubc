@@ -2,9 +2,9 @@ import fs from "fs/promises";
 import { expect } from "chai";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
-import { Application, createApp } from "../src/App";
-import { QueryError } from "../src/helpers/searchConstHelpers";
-import { MISSING, EXPECT_OBJECT } from "../src/helpers/reqResConstsHelpers";
+import { Application, createApp } from "../../src/App";
+import { QueryError } from "../../src/helpers/searchConstHelpers";
+import { MISSING, EXPECT_OBJECT } from "../../src/helpers/reqResConstsHelpers";
 
 const {
 	OK, // 200
