@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import express from "express";
 import cors from "cors";
-import { API_BASE_URL } from "./helpers/constantsAndHelpers";
+import { API_BASE_URL } from "./helpers/reqResConstsHelpers";
 
 /**
  * Express application.
@@ -43,7 +43,8 @@ export async function createApp(config: AppConfig): Promise<Application> {
 
 	// Root API route
 	const courseRouter = require("./routes/courseRoute").default;
-	app.use(`${API_BASE_URL}`, courseRouter);
+	const searchRouter = require("./routes/searchRoute").default;
+	app.use(`${API_BASE_URL}`, [courseRouter, searchRouter]);
 
 	// Basic message to verify REST API is available
 	// You can see the message by going to http://localhost:<port>/api

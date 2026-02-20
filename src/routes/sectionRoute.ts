@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getAllSections, getSectionById, putSection, deleteSection } from "../controllers/sectionController";
-import { courseExists, validateSectionBody } from "../middleware/validation";
+import { courseExists, validateSectionBody } from "../middleware/requestValidation";
 
 const router = Router({ mergeParams: true });
 
