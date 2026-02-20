@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Section, Sections } from "../models/sections";
-import { API_BASE_URL, COURSES_PREFIX, SECTIONS_PREFIX, notFoundResponse } from "../helpers/constantsAndHelpers";
+import { API_BASE_URL, COURSES_PREFIX, SECTIONS_PREFIX, notFoundResponse } from "../helpers/reqResConstsHelpers";
 import { StatusCodes } from "http-status-codes";
 
 const sectionModel = new Sections();
