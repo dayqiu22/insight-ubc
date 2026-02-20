@@ -124,9 +124,7 @@ describe("REST API v1 courses endpoints", function () {
 		await request(app)
 			.put("/api/v1/courses/cpsc310")
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		await request(app)
-			.put("/api/v1/courses/math200")
-			.send({ title: "Calculus III", dept: "MATH", code: "200" });
+		await request(app).put("/api/v1/courses/math200").send({ title: "Calculus III", dept: "MATH", code: "200" });
 		const res = await request(app).get("/api/v1/courses");
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.have.deep.members([
