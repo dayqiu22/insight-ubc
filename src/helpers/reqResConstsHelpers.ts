@@ -4,7 +4,9 @@ export const SECTIONS_PREFIX = "sections";
 
 export const MISSING = "required but missing";
 export const EXPECT_STRING = "expected a string";
+``;
 export const EXPECT_NUMBER = "expected a number";
+export const EXPECT_OBJECT = "expected an object";
 
 export const validationFailedResponse = (fields: any): { error: string; fields: any } => {
 	return {
@@ -17,5 +19,20 @@ export const notFoundResponse = (entity: string, id: string): { error: string; m
 	return {
 		error: "Not found",
 		message: `no ${entity} with id '${id}'`,
+	};
+};
+
+export const invalidQueryResponse = (message: string): { error: string; message: string } => {
+	return {
+		error: "Invalid query",
+		message,
+	};
+};
+
+export const tooLongResponse = (limit: number): { error: string; message: string; limit: number } => {
+	return {
+		error: "Too many results",
+		message: `Query would return more than ${limit} results`,
+		limit,
 	};
 };
