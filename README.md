@@ -33,6 +33,19 @@ In a terminal, navigate to your project directory (where you cloned this repo) a
 
 Optional: enable linting by removing the `.disabled` extension from the `eslint.config.mjs.disabled` filename, and using the `yarn build:lint` command instead of the `yarn build` command. The `yarn lint:check` command will inform you of lint errors in your code, some of which you may be able to automatically fix using the `yarn lint:fix` command.
 
+## Linting quick run
+
+- Backend formatting check (root): `yarn prettier:check`
+- Backend lint check (root, only if ESLint config is enabled): `yarn lint:check`
+- Frontend lint + format check: `yarn --cwd frontend lint:check`
+- Frontend auto-fix: `yarn --cwd frontend lint:fix`
+- Frontend lint gate + build: `yarn --cwd frontend build:lint`
+
+What to look for:
+- `0 errors` is required.
+- Warnings should be reviewed before opening a PR.
+- Any non-zero exit code means the check failed.
+
 If you are curious, some of these commands are actually shortcuts defined in [package.json -> scripts](./package.json).
 
 ## Running and testing from an IDE
