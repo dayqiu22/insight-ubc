@@ -14,6 +14,8 @@ export enum FilterType {
 	IS = "IS",
 }
 
+export type MComparator = "LT" | "GT" | "EQ";
+
 export interface Query {
 	WHERE: any;
 	OPTIONS: {

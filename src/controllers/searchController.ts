@@ -9,6 +9,7 @@ import {
 	COURSE_FIELDS,
 	SECTION_FIELDS,
 	MFIELDS,
+	MComparator,
 	SFIELDS,
 	FilterType,
 	QueryError,
@@ -186,7 +187,7 @@ const evaluateComparison = async (filterType: FilterType, filter: any): Promise<
 		}
 	}
 
-	const comparator: "LT" | "GT" | "EQ" = filterType.toString() as "LT" | "GT" | "EQ";
+	const comparator: MComparator = filterType.toString() as MComparator;
 	const sectionsRes: Section[] = await sectionModel.getSectionsByMField(mfield as keyof Section, mvalue, comparator);
 	filterRes = await Promise.all(
 		sectionsRes.map(async (section): Promise<CourseSection> => {
