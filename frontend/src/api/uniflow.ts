@@ -156,10 +156,7 @@ function normalizeSection(value: unknown, fallbackCourseId: string): Section {
 	};
 }
 
-function normalizePaginatedList<T>(
-	payload: unknown,
-	normalizeItem: (item: unknown) => T
-): PaginatedList<T> {
+function normalizePaginatedList<T>(payload: unknown, normalizeItem: (item: unknown) => T): PaginatedList<T> {
 	if (Array.isArray(payload)) {
 		const items = payload.map((item) => normalizeItem(item));
 		return {
