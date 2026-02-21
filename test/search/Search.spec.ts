@@ -9,7 +9,7 @@ import { MISSING, EXPECT_OBJECT } from "../../src/helpers/reqResConstsHelpers";
 const {
 	OK, // 200
 	BAD_REQUEST, // 400
-	REQUEST_TOO_LONG, // 413
+	// REQUEST_TOO_LONG, // 413
 	UNPROCESSABLE_ENTITY, // 422
 } = StatusCodes;
 

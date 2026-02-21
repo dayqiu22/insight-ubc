@@ -9,11 +9,7 @@ import {
 	QueryError,
 	MAX_RESULT_LIMIT,
 } from "../helpers/searchConstHelpers";
-import { 
-	filterCourseSections, 
-	projectCourseSections,
-	orderCourseSections,
-} from "../services/search/evaluateQuery";
+import { filterCourseSections, projectCourseSections, orderCourseSections } from "../services/search/evaluateQuery";
 
 const postSearch = async (req: Request, res: Response): Promise<void> => {
 	const query: Query = req.body.query;
