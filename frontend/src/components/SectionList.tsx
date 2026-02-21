@@ -64,7 +64,9 @@ export default function SectionList({ courseId, onEdit }: Props) {
 
 	return (
 		<div className="list">
-			<div className="list-summary">Showing {sections.length} of {total} sections</div>
+			<div className="list-summary">
+				Showing {sections.length} of {total} sections
+			</div>
 			{sections.map((section) => (
 				<div key={section.id} className="card">
 					<div className="card-header">
