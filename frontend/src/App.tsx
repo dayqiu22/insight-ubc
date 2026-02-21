@@ -95,11 +95,7 @@ function App() {
 							onDelete={handleCourseDelete}
 						/>
 					) : (
-						<CourseForm
-							course={editingCourse}
-							onSuccess={handleCourseFormSuccess}
-							onCancel={handleCourseFormCancel}
-						/>
+						<CourseForm course={editingCourse} onSuccess={handleCourseFormSuccess} onCancel={handleCourseFormCancel} />
 					)}
 				</div>
 

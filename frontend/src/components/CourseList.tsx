@@ -67,7 +67,9 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 
 	return (
 		<div className="list">
-			<div className="list-summary">Showing {courses.length} of {total} courses</div>
+			<div className="list-summary">
+				Showing {courses.length} of {total} courses
+			</div>
 			{courses.map((course) => (
 				<div
 					key={course.id}
