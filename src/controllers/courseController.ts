@@ -1,8 +1,7 @@
 import { Request, Response } from "express";
 import { RawCourse, Courses } from "../models/courses";
-import { Section, Sections } from "../models/sections";
-import "../helpers/constantsAndHelpers";
-import { API_BASE_URL, COURSES_PREFIX, notFoundResponse, SECTIONS_PREFIX } from "../helpers/constantsAndHelpers";
+import { Sections } from "../models/sections";
+import { API_BASE_URL, COURSES_PREFIX, notFoundResponse, SECTIONS_PREFIX } from "../helpers/reqResConstsHelpers";
 import { StatusCodes } from "http-status-codes";
 
 const courseModel = new Courses();

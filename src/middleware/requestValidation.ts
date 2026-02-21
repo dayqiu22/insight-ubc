@@ -6,7 +6,8 @@ import {
 	MISSING,
 	EXPECT_STRING,
 	EXPECT_NUMBER,
-} from "../helpers/constantsAndHelpers";
+	EXPECT_OBJECT,
+} from "../helpers/reqResConstsHelpers";
 import StatusCodes from "http-status-codes";
 
 const courseModel = new Courses();
@@ -112,4 +113,37 @@ const validateSectionBody = (req: Request, res: Response, next: NextFunction): v
 	next();
 };
 
-export { courseExists, validateCourseBody, validateSectionBody };
+const validateObjectField = (value: any, fieldName: string, fields: any): any => {
+	if (value === undefined) {
+		fields[fieldName] = MISSING;
+	} else if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		fields[fieldName] = EXPECT_OBJECT;
+	}
+	return fields;
+};
+
+const validateSearchBody = (req: Request, res: Response, next: NextFunction): void => {
+	let fields: any = {};
+	if (!req.body) {
+		fields.kind = MISSING;
+		fields.query = MISSING;
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+
+	const { kind, query } = req.body;
+	if (kind === undefined) {
+		fields.kind = MISSING;
+	} else if (typeof kind !== "string" || kind !== "course_offerings") {
+		fields.kind = "expected to be course_offerings";
+	}
+	fields = validateObjectField(query, "query", fields);
+
+	if (Object.keys(fields).length > 0) {
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+	next();
+};
+
+export { courseExists, validateCourseBody, validateSectionBody, validateSearchBody };

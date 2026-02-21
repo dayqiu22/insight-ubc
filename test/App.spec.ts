@@ -15,6 +15,7 @@ const {
 
 // Do not change datadir
 const datadir = "./data" as const;
+const API_PREFIX = "/api/v1";
 
 describe("REST API v1 sanity check", function () {
 	let app: Application;
@@ -46,9 +47,9 @@ describe("REST API v1 courses endpoints", function () {
 	});
 
 	// PUT course -------------------------------------
-	it("PUT /api/v1/courses/cpsc310 with body should respond with status CREATED and body course data; then respond with status NO_CONTENT if course exists", async () => {
+	it("PUT ${API_PREFIX}/courses/cpsc310 with body should respond with status CREATED and body course data; then respond with status NO_CONTENT if course exists", async () => {
 		const res = await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
 		expect(res).to.have.property("status", CREATED);
 		expect(res.body).to.eql({
@@ -56,17 +57,17 @@ describe("REST API v1 courses endpoints", function () {
 			title: "Introduction to Software Engineering",
 			dept: "CPSC",
 			code: "310",
-			links: { self: "/api/v1/courses/cpsc310", sections: "/api/v1/courses/cpsc310/sections" },
+			links: { self: `${API_PREFIX}/courses/cpsc310`, sections: `${API_PREFIX}/courses/cpsc310/sections` },
 		});
 
 		const res2 = await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
 		expect(res2).to.have.property("status", NO_CONTENT);
 	});
 
-	it("PUT /api/v1/courses/cpsc310 with incorrect bodies should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
-		const res1 = await request(app).put("/api/v1/courses/cpsc310").send({});
+	it("PUT ${API_PREFIX}/courses/cpsc310 with incorrect bodies should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
+		const res1 = await request(app).put(`${API_PREFIX}/courses/cpsc310`).send({});
 		expect(res1).to.have.property("status", UNPROCESSABLE_ENTITY);
 		expect(res1.body).to.eql({
 			error: "Validation failed",
@@ -77,7 +78,7 @@ describe("REST API v1 courses endpoints", function () {
 			},
 		});
 
-		const res2 = await request(app).put("/api/v1/courses/cpsc310").send({ title: 123, dept: " ", code: 310 });
+		const res2 = await request(app).put(`${API_PREFIX}/courses/cpsc310`).send({ title: 123, dept: " ", code: 310 });
 		expect(res2).to.have.property("status", UNPROCESSABLE_ENTITY);
 		expect(res2.body).to.eql({
 			error: "Validation failed",
@@ -89,23 +90,23 @@ describe("REST API v1 courses endpoints", function () {
 	});
 
 	// GET course -------------------------------------
-	it("GET /api/v1/courses/cpsc310 after creation should respond with status OK and body course data", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310 after creation should respond with status OK and body course data", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).get("/api/v1/courses/cpsc310");
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.eql({
 			id: "cpsc310",
 			title: "Introduction to Software Engineering",
 			dept: "CPSC",
 			code: "310",
-			links: { self: "/api/v1/courses/cpsc310", sections: "/api/v1/courses/cpsc310/sections" },
+			links: { self: `${API_PREFIX}/courses/cpsc310`, sections: `${API_PREFIX}/courses/cpsc310/sections` },
 		});
 	});
 
-	it("GET /api/v1/courses/nonexistent should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).get("/api/v1/courses/nonexistent");
+	it("GET ${API_PREFIX}/courses/nonexistent should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses/nonexistent`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -114,18 +115,18 @@ describe("REST API v1 courses endpoints", function () {
 	});
 
 	// GET courses -------------------------------------
-	it("GET /api/v1/courses should respond with status OK and a body empty array", async () => {
-		const res = await request(app).get("/api/v1/courses");
+	it("GET ${API_PREFIX}/courses should respond with status OK and a body empty array", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.eql([]);
 	});
 
-	it("GET /api/v1/courses after creating CPSC310 and MATH200 should respond with status OK and a body array of two courses", async () => {
+	it("GET ${API_PREFIX}/courses after creating CPSC310 and MATH200 should respond with status OK and a body array of two courses", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		await request(app).put("/api/v1/courses/math200").send({ title: "Calculus III", dept: "MATH", code: "200" });
-		const res = await request(app).get("/api/v1/courses");
+		await request(app).put(`${API_PREFIX}/courses/math200`).send({ title: "Calculus III", dept: "MATH", code: "200" });
+		const res = await request(app).get(`${API_PREFIX}/courses`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.have.deep.members([
 			{
@@ -133,24 +134,24 @@ describe("REST API v1 courses endpoints", function () {
 				title: "Introduction to Software Engineering",
 				dept: "CPSC",
 				code: "310",
-				links: { self: "/api/v1/courses/cpsc310", sections: "/api/v1/courses/cpsc310/sections" },
+				links: { self: `${API_PREFIX}/courses/cpsc310`, sections: `${API_PREFIX}/courses/cpsc310/sections` },
 			},
 			{
 				id: "math200",
 				title: "Calculus III",
 				dept: "MATH",
 				code: "200",
-				links: { self: "/api/v1/courses/math200", sections: "/api/v1/courses/math200/sections" },
+				links: { self: `${API_PREFIX}/courses/math200`, sections: `${API_PREFIX}/courses/math200/sections` },
 			},
 		]);
 	});
 
 	// DELETE course -------------------------------------
-	it("DELETE /api/v1/courses/cpsc310 after creation should respond with status OK and body course data", async () => {
+	it("DELETE ${API_PREFIX}/courses/cpsc310 after creation should respond with status OK and body course data", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).delete("/api/v1/courses/cpsc310");
+		const res = await request(app).delete(`${API_PREFIX}/courses/cpsc310`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.eql({
 			id: "cpsc310",
@@ -161,8 +162,8 @@ describe("REST API v1 courses endpoints", function () {
 		});
 	});
 
-	it("DELETE /api/v1/courses/nonexistent should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).delete("/api/v1/courses/nonexistent");
+	it("DELETE ${API_PREFIX}/courses/nonexistent should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).delete(`${API_PREFIX}/courses/nonexistent`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -183,11 +184,11 @@ describe("REST API v1 sections endpoints", function () {
 	});
 
 	//PUT section -------------------------------------
-	it("PUT /api/v1/courses/cpsc310/sections/25w201 with body should respond with status CREATED and body section data; then respond with status NO_CONTENT if section exists", async () => {
+	it("PUT ${API_PREFIX}/courses/cpsc310/sections/25w201 with body should respond with status CREATED and body section data; then respond with status NO_CONTENT if section exists", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		const res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -204,10 +205,10 @@ describe("REST API v1 sections endpoints", function () {
 			pass: 160,
 			fail: 2,
 			audit: 1,
-			links: { self: "/api/v1/courses/cpsc310/sections/25w201", course: "/api/v1/courses/cpsc310" },
+			links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w201`, course: `${API_PREFIX}/courses/cpsc310` },
 		});
 
-		const res2 = await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		const res2 = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -218,11 +219,11 @@ describe("REST API v1 sections endpoints", function () {
 		expect(res2).to.have.property("status", NO_CONTENT);
 	});
 
-	it("PUT /api/v1/courses/cpsc310/sections/25w201 with empty body should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
+	it("PUT ${API_PREFIX}/courses/cpsc310/sections/25w201 with empty body should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({});
+		const res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({});
 		expect(res).to.have.property("status", UNPROCESSABLE_ENTITY);
 		expect(res.body).to.eql({
 			error: "Validation failed",
@@ -237,11 +238,11 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("PUT /api/v1/courses/cpsc310/sections/25w201 with data violating lower bounds should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
+	it("PUT ${API_PREFIX}/courses/cpsc310/sections/25w201 with data violating lower bounds should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		const res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: 5,
 			year: 1899,
 			avg: -1,
@@ -262,11 +263,11 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("PUT /api/v1/courses/cpsc310/sections/25w201 with data violating upper bounds should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
+	it("PUT ${API_PREFIX}/courses/cpsc310/sections/25w201 with data violating upper bounds should respond with status UNPROCESSABLE_ENTITY and body error message", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		const res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "",
 			year: 2100,
 			avg: 101,
@@ -284,8 +285,8 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("PUT /api/v1/courses/nonexistent/sections/25w201 should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).put("/api/v1/courses/nonexistent/sections/25w201").send({
+	it("PUT ${API_PREFIX}/courses/nonexistent/sections/25w201 should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).put(`${API_PREFIX}/courses/nonexistent/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -301,11 +302,11 @@ describe("REST API v1 sections endpoints", function () {
 	});
 
 	// GET section -------------------------------------
-	it("GET /api/v1/courses/cpsc310/sections/25w201 after creation should respond with status OK and body section data", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections/25w201 after creation should respond with status OK and body section data", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -313,7 +314,7 @@ describe("REST API v1 sections endpoints", function () {
 			fail: 2,
 			audit: 1,
 		});
-		const res = await request(app).get("/api/v1/courses/cpsc310/sections/25w201");
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/25w201`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.eql({
 			id: "25w201",
@@ -323,12 +324,12 @@ describe("REST API v1 sections endpoints", function () {
 			pass: 160,
 			fail: 2,
 			audit: 1,
-			links: { self: "/api/v1/courses/cpsc310/sections/25w201", course: "/api/v1/courses/cpsc310" },
+			links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w201`, course: `${API_PREFIX}/courses/cpsc310` },
 		});
 	});
 
-	it("GET /api/v1/courses/nonexistent/sections/25w201 should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).get("/api/v1/courses/nonexistent/sections/25w201");
+	it("GET ${API_PREFIX}/courses/nonexistent/sections/25w201 should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses/nonexistent/sections/25w201`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -336,11 +337,11 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("GET /api/v1/courses/cpsc310/sections/nonexistent should respond with status NOT_FOUND and body error message", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections/nonexistent should respond with status NOT_FOUND and body error message", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).get("/api/v1/courses/cpsc310/sections/nonexistent");
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/nonexistent`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -349,17 +350,17 @@ describe("REST API v1 sections endpoints", function () {
 	});
 
 	// GET sections -------------------------------------
-	it("GET /api/v1/courses/cpsc310/sections when CPSC310 exists should respond with status OK and a body empty array", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections when CPSC310 exists should respond with status OK and a body empty array", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).get("/api/v1/courses/cpsc310/sections");
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.eql([]);
 	});
 
-	it("GET /api/v1/courses/nonexistent/sections should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).get("/api/v1/courses/nonexistent/sections");
+	it("GET ${API_PREFIX}/courses/nonexistent/sections should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses/nonexistent/sections`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -367,11 +368,11 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("GET /api/v1/courses/cpsc310/sections after creating two sections should respond with status OK and a body array of two sections", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections after creating two sections should respond with status OK and a body array of two sections", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -379,7 +380,7 @@ describe("REST API v1 sections endpoints", function () {
 			fail: 2,
 			audit: 1,
 		});
-		await request(app).put("/api/v1/courses/cpsc310/sections/25w202").send({
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w202`).send({
 			instructor: "doe, jane",
 			year: 2025,
 			avg: 85.6,
@@ -387,7 +388,7 @@ describe("REST API v1 sections endpoints", function () {
 			fail: 5,
 			audit: 0,
 		});
-		const res = await request(app).get("/api/v1/courses/cpsc310/sections");
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.have.deep.members([
 			{
@@ -398,7 +399,10 @@ describe("REST API v1 sections endpoints", function () {
 				pass: 160,
 				fail: 2,
 				audit: 1,
-				links: { self: "/api/v1/courses/cpsc310/sections/25w201", course: "/api/v1/courses/cpsc310" },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 			{
 				id: "25w202",
@@ -408,17 +412,20 @@ describe("REST API v1 sections endpoints", function () {
 				pass: 150,
 				fail: 5,
 				audit: 0,
-				links: { self: "/api/v1/courses/cpsc310/sections/25w202", course: "/api/v1/courses/cpsc310" },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 		]);
 	});
 
 	// DELETE section -------------------------------------
-	it("DELETE /api/v1/courses/cpsc310/sections/25w201 after creation should respond with status OK and body section data", async () => {
+	it("DELETE ${API_PREFIX}/courses/cpsc310/sections/25w201 after creation should respond with status OK and body section data", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -426,7 +433,7 @@ describe("REST API v1 sections endpoints", function () {
 			fail: 2,
 			audit: 1,
 		});
-		const res = await request(app).delete("/api/v1/courses/cpsc310/sections/25w201");
+		const res = await request(app).delete(`${API_PREFIX}/courses/cpsc310/sections/25w201`);
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.eql({
 			id: "25w201",
@@ -439,8 +446,8 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("DELETE /api/v1/courses/nonexistent/sections/25w201 should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).delete("/api/v1/courses/nonexistent/sections/25w201");
+	it("DELETE ${API_PREFIX}/courses/nonexistent/sections/25w201 should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).delete(`${API_PREFIX}/courses/nonexistent/sections/25w201`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -448,11 +455,11 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("DELETE /api/v1/courses/cpsc310/sections/nonexistent should respond with status NOT_FOUND and body error message", async () => {
+	it("DELETE ${API_PREFIX}/courses/cpsc310/sections/nonexistent should respond with status NOT_FOUND and body error message", async () => {
 		await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).delete("/api/v1/courses/cpsc310/sections/nonexistent");
+		const res = await request(app).delete(`${API_PREFIX}/courses/cpsc310/sections/nonexistent`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -476,7 +483,7 @@ describe("REST API v1 comprehensive test", function () {
 	it("Comprehensive test: create 2 courses, 2 sections and retrieve them", async () => {
 		// Create course 1
 		const createCourse1Res = await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
 		expect(createCourse1Res).to.have.property("status", CREATED);
 		expect(createCourse1Res.body).to.eql({
@@ -484,12 +491,12 @@ describe("REST API v1 comprehensive test", function () {
 			title: "Introduction to Software Engineering",
 			dept: "CPSC",
 			code: "310",
-			links: { self: "/api/v1/courses/cpsc310", sections: "/api/v1/courses/cpsc310/sections" },
+			links: { self: `${API_PREFIX}/courses/cpsc310`, sections: `${API_PREFIX}/courses/cpsc310/sections` },
 		});
 
 		// Create course 2
 		const createCourse2Res = await request(app)
-			.put("/api/v1/courses/math200")
+			.put(`${API_PREFIX}/courses/math200`)
 			.send({ title: "Calculus III", dept: "MATH", code: "200" });
 		expect(createCourse2Res).to.have.property("status", CREATED);
 		expect(createCourse2Res.body).to.eql({
@@ -497,11 +504,11 @@ describe("REST API v1 comprehensive test", function () {
 			title: "Calculus III",
 			dept: "MATH",
 			code: "200",
-			links: { self: "/api/v1/courses/math200", sections: "/api/v1/courses/math200/sections" },
+			links: { self: `${API_PREFIX}/courses/math200`, sections: `${API_PREFIX}/courses/math200/sections` },
 		});
 
 		// Create section 1 under course 1
-		const createSection1Res = await request(app).put("/api/v1/courses/cpsc310/sections/25w201").send({
+		const createSection1Res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
 			instructor: "smith, john",
 			year: 2025,
 			avg: 75,
@@ -518,11 +525,11 @@ describe("REST API v1 comprehensive test", function () {
 			pass: 160,
 			fail: 2,
 			audit: 1,
-			links: { self: "/api/v1/courses/cpsc310/sections/25w201", course: "/api/v1/courses/cpsc310" },
+			links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w201`, course: `${API_PREFIX}/courses/cpsc310` },
 		});
 
 		// Create section 2 under course 1
-		const createSection2Res = await request(app).put("/api/v1/courses/cpsc310/sections/25w202").send({
+		const createSection2Res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w202`).send({
 			instructor: "doe, jane",
 			year: 2025,
 			avg: 85.6,
@@ -539,11 +546,11 @@ describe("REST API v1 comprehensive test", function () {
 			pass: 150,
 			fail: 5,
 			audit: 0,
-			links: { self: "/api/v1/courses/cpsc310/sections/25w202", course: "/api/v1/courses/cpsc310" },
+			links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w202`, course: `${API_PREFIX}/courses/cpsc310` },
 		});
 
 		// Retrieve courses
-		const getCoursesRes = await request(app).get("/api/v1/courses");
+		const getCoursesRes = await request(app).get(`${API_PREFIX}/courses`);
 		expect(getCoursesRes).to.have.property("status", OK);
 		expect(getCoursesRes.body).to.have.length(2);
 		const c1 = getCoursesRes.body.find((c: any) => c.id === "cpsc310");
@@ -555,8 +562,8 @@ describe("REST API v1 comprehensive test", function () {
 			code: "310",
 		});
 		expect(c1.links).to.deep.include({
-			self: "/api/v1/courses/cpsc310",
-			sections: "/api/v1/courses/cpsc310/sections",
+			self: `${API_PREFIX}/courses/cpsc310`,
+			sections: `${API_PREFIX}/courses/cpsc310/sections`,
 		});
 
 		expect(c2).to.deep.include({
@@ -566,12 +573,12 @@ describe("REST API v1 comprehensive test", function () {
 			code: "200",
 		});
 		expect(c2.links).to.deep.include({
-			self: "/api/v1/courses/math200",
-			sections: "/api/v1/courses/math200/sections",
+			self: `${API_PREFIX}/courses/math200`,
+			sections: `${API_PREFIX}/courses/math200/sections`,
 		});
 
 		// Retrieve sections under course 1
-		const getSectionsRes = await request(app).get("/api/v1/courses/cpsc310/sections");
+		const getSectionsRes = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
 		expect(getSectionsRes).to.have.property("status", OK);
 		expect(getSectionsRes.body).to.have.deep.members([
 			{
@@ -582,7 +589,10 @@ describe("REST API v1 comprehensive test", function () {
 				pass: 160,
 				fail: 2,
 				audit: 1,
-				links: { self: "/api/v1/courses/cpsc310/sections/25w201", course: "/api/v1/courses/cpsc310" },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 			{
 				id: "25w202",
@@ -592,12 +602,15 @@ describe("REST API v1 comprehensive test", function () {
 				pass: 150,
 				fail: 5,
 				audit: 0,
-				links: { self: "/api/v1/courses/cpsc310/sections/25w202", course: "/api/v1/courses/cpsc310" },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 		]);
 
 		// Delete section 1 from course 1
-		const deleteSection1Res = await request(app).delete("/api/v1/courses/cpsc310/sections/25w201");
+		const deleteSection1Res = await request(app).delete(`${API_PREFIX}/courses/cpsc310/sections/25w201`);
 		expect(deleteSection1Res).to.have.property("status", OK);
 		expect(deleteSection1Res.body).to.deep.include({
 			id: "25w201",
@@ -610,7 +623,7 @@ describe("REST API v1 comprehensive test", function () {
 		});
 
 		// Retrieve sections under course 1 again
-		const getSectionsResAgain = await request(app).get("/api/v1/courses/cpsc310/sections");
+		const getSectionsResAgain = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
 		expect(getSectionsResAgain).to.have.property("status", OK);
 		expect(getSectionsResAgain.body).to.have.deep.members([
 			{
@@ -621,12 +634,15 @@ describe("REST API v1 comprehensive test", function () {
 				pass: 150,
 				fail: 5,
 				audit: 0,
-				links: { self: "/api/v1/courses/cpsc310/sections/25w202", course: "/api/v1/courses/cpsc310" },
+				links: {
+					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+					course: `${API_PREFIX}/courses/cpsc310`,
+				},
 			},
 		]);
 
 		// Delete course 2
-		const deleteCourse2Res = await request(app).delete("/api/v1/courses/math200");
+		const deleteCourse2Res = await request(app).delete(`${API_PREFIX}/courses/math200`);
 		expect(deleteCourse2Res).to.have.property("status", OK);
 		expect(deleteCourse2Res.body).to.deep.include({
 			id: "math200",
@@ -637,7 +653,7 @@ describe("REST API v1 comprehensive test", function () {
 		});
 
 		// Retrieve courses again
-		const getCoursesResAgain = await request(app).get("/api/v1/courses");
+		const getCoursesResAgain = await request(app).get(`${API_PREFIX}/courses`);
 		expect(getCoursesResAgain).to.have.property("status", OK);
 		expect(getCoursesResAgain.body).to.have.deep.members([
 			{
@@ -646,14 +662,14 @@ describe("REST API v1 comprehensive test", function () {
 				dept: "CPSC",
 				code: "310",
 				links: {
-					self: "/api/v1/courses/cpsc310",
-					sections: "/api/v1/courses/cpsc310/sections",
+					self: `${API_PREFIX}/courses/cpsc310`,
+					sections: `${API_PREFIX}/courses/cpsc310/sections`,
 				},
 			},
 		]);
 
 		// Update section 2 under course 1
-		const updateSection2Res = await request(app).put("/api/v1/courses/cpsc310/sections/25w202").send({
+		const updateSection2Res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w202`).send({
 			instructor: "doe, jane",
 			year: 2025,
 			avg: 90.2,
@@ -664,7 +680,7 @@ describe("REST API v1 comprehensive test", function () {
 		expect(updateSection2Res).to.have.property("status", NO_CONTENT);
 
 		// Retrieve section 2 under course 1 again
-		const getSection2Res = await request(app).get("/api/v1/courses/cpsc310/sections/25w202");
+		const getSection2Res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/25w202`);
 		expect(getSection2Res).to.have.property("status", OK);
 		expect(getSection2Res.body.avg).to.be.closeTo(90.2, 0.001);
 		expect(getSection2Res.body).to.deep.include({
@@ -674,17 +690,17 @@ describe("REST API v1 comprehensive test", function () {
 			pass: 155,
 			fail: 3,
 			audit: 0,
-			links: { self: "/api/v1/courses/cpsc310/sections/25w202", course: "/api/v1/courses/cpsc310" },
+			links: { self: `${API_PREFIX}/courses/cpsc310/sections/25w202`, course: `${API_PREFIX}/courses/cpsc310` },
 		});
 
 		// Update course 1
 		const updateCourse1Res = await request(app)
-			.put("/api/v1/courses/cpsc310")
+			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Intro to Software Engineering", dept: "Computer Science", code: "310" });
 		expect(updateCourse1Res).to.have.property("status", NO_CONTENT);
 
 		// Retrieve course 1 again
-		const getCourse1Res = await request(app).get("/api/v1/courses/cpsc310");
+		const getCourse1Res = await request(app).get(`${API_PREFIX}/courses/cpsc310`);
 		expect(getCourse1Res).to.have.property("status", OK);
 		expect(getCourse1Res.body).to.deep.include({
 			id: "cpsc310",
@@ -692,13 +708,13 @@ describe("REST API v1 comprehensive test", function () {
 			dept: "Computer Science",
 			code: "310",
 			links: {
-				self: "/api/v1/courses/cpsc310",
-				sections: "/api/v1/courses/cpsc310/sections",
+				self: `${API_PREFIX}/courses/cpsc310`,
+				sections: `${API_PREFIX}/courses/cpsc310/sections`,
 			},
 		});
 
 		// Delete course 1
-		const deleteCourse1Res = await request(app).delete("/api/v1/courses/cpsc310");
+		const deleteCourse1Res = await request(app).delete(`${API_PREFIX}/courses/cpsc310`);
 		expect(deleteCourse1Res).to.have.property("status", OK);
 		expect(deleteCourse1Res.body).to.deep.include({
 			id: "cpsc310",
