@@ -5,6 +5,11 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "tsc && vite build",
+		"build:lint": "tsc && yarn lint:check && vite build",
+		"lint:check": "eslint src --ext .ts,.tsx && yarn prettier:check",
+		"lint:fix": "eslint src --ext .ts,.tsx --fix && yarn prettier:fix",
+		"prettier:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"eslint.config.mjs\" \"index.html\" \"vite.config.ts\"",
+		"prettier:fix": "prettier --write \"src/**/*.{ts,tsx,css}\" \"eslint.config.mjs\" \"index.html\" \"vite.config.ts\"",
 		"preview": "vite preview",
 		"demo": "yarn build && cross-env DATA_DIR=frontend/demo_data yarn --cwd .. start"
 	},
@@ -13,11 +18,19 @@
 		"react-dom": "^18.2.0"
 	},
 	"devDependencies": {
+		"@eslint/js": "^9.20.0",
 		"@types/react": "^18.2.0",
 		"@types/react-dom": "^18.2.0",
 		"@vitejs/plugin-react": "^4.2.0",
 		"cross-env": "^7.0.3",
+		"eslint": "^9.20.0",
+		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-react-hooks": "^5.2.0",
+		"eslint-plugin-react-refresh": "^0.4.20",
+		"globals": "^16.3.0",
+		"prettier": "^3.6.2",
 		"typescript": "^5.3.0",
+		"typescript-eslint": "^8.24.1",
 		"vite": "^5.0.0"
 	}
 }
