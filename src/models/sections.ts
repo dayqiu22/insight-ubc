@@ -37,9 +37,17 @@ export class Sections {
 		await fs.writeFile(DATA_FILE, JSON.stringify(sections, null, 2));
 	}
 
+	public async getAllSections(): Promise<Section[]> {
+		return this.loadSections();
+	}
+
 	public async getAllSectionsByCourse(courseId: string): Promise<Section[]> {
 		const sections = await this.loadSections();
 		return sections.filter((section) => section.courseId === courseId);
+	}
+
+	public async replaceAllSections(sections: Section[]): Promise<void> {
+		await this.writeSections(sections);
 	}
 
 	public async getSectionByIdFromCourse(courseId: string, id: string): Promise<Section | null> {
