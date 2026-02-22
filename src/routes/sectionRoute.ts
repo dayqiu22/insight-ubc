@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { getAllSections, getSectionById, putSection, deleteSection } from "../controllers/sectionController";
-import { courseExists, validateSectionBody } from "../middleware/requestValidation";
+import { getSectionsPaginated, getSectionById, putSection, deleteSection } from "../controllers/sectionController";
+import { courseExists, validateSectionBody, validatePaginationParams } from "../middleware/requestValidation";
 
 const router = Router({ mergeParams: true });
 
 // Middleware to check if parent course exists
 router.use(courseExists);
 
-router.get(`/`, getAllSections);
+router.get(`/`, validatePaginationParams, getSectionsPaginated);
 router.get(`/:section`, getSectionById);
 // Middleware to validate section body for PUT
 router.put(`/:section`, validateSectionBody, putSection);

@@ -6,7 +6,11 @@ export const MISSING = "required but missing";
 export const EXPECT_STRING = "expected a string";
 ``;
 export const EXPECT_NUMBER = "expected a number";
+export const EXPECT_INTEGER = "expected an integer";
 export const EXPECT_OBJECT = "expected an object";
+
+export const DEFAULT_LIMIT = 100;
+export const DEFAULT_OFFSET = 0;
 
 export const validationFailedResponse = (fields: any): { error: string; fields: any } => {
 	return {

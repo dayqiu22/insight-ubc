@@ -32,7 +32,9 @@ export class Courses {
 	}
 
 	public async getAllCourses(): Promise<RawCourse[]> {
-		return this.loadCourses();
+		const courses = await this.loadCourses();
+		const sortedIdCourses = courses.sort((a, b) => a.id.localeCompare(b.id));
+		return sortedIdCourses;
 	}
 
 	public async replaceAllCourses(courses: RawCourse[]): Promise<void> {

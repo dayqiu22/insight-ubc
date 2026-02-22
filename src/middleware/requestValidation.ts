@@ -6,6 +6,7 @@ import {
 	MISSING,
 	EXPECT_STRING,
 	EXPECT_NUMBER,
+	EXPECT_INTEGER,
 	EXPECT_OBJECT,
 } from "../helpers/reqResConstsHelpers";
 import StatusCodes from "http-status-codes";
@@ -28,12 +29,18 @@ const validatePaginationParams = (req: Request, res: Response, next: NextFunctio
 	const { limit, offset } = req.query;
 	const limitNum = Number(limit);
 	const offsetNum = Number(offset);
-	let paramsErrors : any = {};
-	if (limit === undefined || isNaN(limitNum) || !Number.isInteger(limitNum) || limitNum < minLimit || limitNum > maxLimit) {
-		paramsErrors.limit = `expected an integer between ${minLimit} and ${maxLimit}`;
+	const paramsErrors: any = {};
+	if (
+		limit === undefined ||
+		isNaN(limitNum) ||
+		!Number.isInteger(limitNum) ||
+		limitNum < minLimit ||
+		limitNum > maxLimit
+	) {
+		paramsErrors.limit = `${EXPECT_INTEGER} between ${minLimit} and ${maxLimit}`;
 	}
 	if (offset === undefined || isNaN(offsetNum) || !Number.isInteger(offsetNum) || offsetNum < 0) {
-		paramsErrors.offset = "expected an integer >= 0";
+		paramsErrors.offset = `${EXPECT_INTEGER} >= 0`;
 	}
 	if (Object.keys(paramsErrors).length > 0) {
 		res.status(StatusCodes.BAD_REQUEST).json({
@@ -171,4 +178,4 @@ const validateSearchBody = (req: Request, res: Response, next: NextFunction): vo
 	next();
 };
 
-export { courseExists, validateCourseBody, validateSectionBody, validateSearchBody };
+export { courseExists, validateCourseBody, validateSectionBody, validateSearchBody, validatePaginationParams };

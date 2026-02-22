@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { getAllCourses, getCourseById, putCourse, deleteCourse } from "../controllers/courseController";
+import { getCoursesPaginated, getCourseById, putCourse, deleteCourse } from "../controllers/courseController";
 import { COURSES_PREFIX, SECTIONS_PREFIX } from "../helpers/reqResConstsHelpers";
-import { validateCourseBody } from "../middleware/requestValidation";
+import { validateCourseBody, validatePaginationParams } from "../middleware/requestValidation";
 
 const router = Router({ mergeParams: true });
 const sectionRouter = require("./sectionRoute").default;
 
-router.get(`/${COURSES_PREFIX}`, getAllCourses);
+router.get(`/${COURSES_PREFIX}`, validatePaginationParams, getCoursesPaginated);
 router.get(`/${COURSES_PREFIX}/:course`, getCourseById);
 // Middleware to validate course body for PUT
 router.put(`/${COURSES_PREFIX}/:course`, validateCourseBody, putCourse);
