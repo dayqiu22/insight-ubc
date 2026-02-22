@@ -2,6 +2,11 @@ import { RawCourse, Courses } from "../../models/courses";
 import { Section, Sections } from "../../models/sections";
 import { IngestApplyStats, NormalizedCourse, NormalizedOffering, NormalizedSection } from "./types";
 
+interface IncomingMaps {
+	incomingCourses: Map<string, NormalizedCourse>;
+	incomingSections: Map<string, NormalizedSection>;
+}
+
 const sectionKey = (courseId: string, sectionId: string): string => {
 	return `${courseId}::${sectionId}`;
 };
@@ -23,10 +28,7 @@ const isSameSection = (left: Section, right: NormalizedSection): boolean => {
 	);
 };
 
-export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]): Promise<IngestApplyStats> => {
-	const courseModel = new Courses();
-	const sectionModel = new Sections();
-
+const buildIncomingMaps = (offerings: NormalizedOffering[]): IncomingMaps => {
 	const incomingCourses = new Map<string, NormalizedCourse>();
 	const incomingSections = new Map<string, NormalizedSection>();
 
@@ -35,25 +37,35 @@ export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]
 		incomingSections.set(sectionKey(offering.section.courseId, offering.section.id), offering.section);
 	}
 
-	const stats: IngestApplyStats = {
-		courses_seen: incomingCourses.size,
+	return { incomingCourses, incomingSections };
+};
+
+const initializeApplyStats = (coursesSeen: number, sectionsSeen: number): IngestApplyStats => {
+	return {
+		courses_seen: coursesSeen,
 		courses_added: 0,
 		courses_modified: 0,
-		sections_seen: incomingSections.size,
+		sections_seen: sectionsSeen,
 		sections_added: 0,
 		sections_modified: 0,
 	};
+};
 
-	const existingCourses = await courseModel.getAllCourses();
-	const existingSections = await sectionModel.getAllSections();
-
-	let coursesChanged = false;
-	let sectionsChanged = false;
-
+const buildCourseIndexById = (courses: RawCourse[]): Map<string, number> => {
 	const courseIndexById = new Map<string, number>();
-	existingCourses.forEach((course, index) => {
+	courses.forEach((course, index) => {
 		courseIndexById.set(course.id, index);
 	});
+	return courseIndexById;
+};
+
+const upsertCourses = (
+	existingCourses: RawCourse[],
+	incomingCourses: Map<string, NormalizedCourse>,
+	stats: IngestApplyStats
+): boolean => {
+	let coursesChanged = false;
+	const courseIndexById = buildCourseIndexById(existingCourses);
 
 	for (const [courseId, incomingCourse] of incomingCourses) {
 		const existingIndex = courseIndexById.get(courseId);
@@ -66,19 +78,31 @@ export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]
 		}
 
 		const currentCourse = existingCourses[existingIndex];
-		if (isSameCourse(currentCourse, incomingCourse)) {
-			continue;
+		if (!isSameCourse(currentCourse, incomingCourse)) {
+			existingCourses[existingIndex] = { ...incomingCourse };
+			stats.courses_modified += 1;
+			coursesChanged = true;
 		}
-
-		existingCourses[existingIndex] = { ...incomingCourse };
-		stats.courses_modified += 1;
-		coursesChanged = true;
 	}
 
+	return coursesChanged;
+};
+
+const buildSectionIndexByKey = (sections: Section[]): Map<string, number> => {
 	const sectionIndexByKey = new Map<string, number>();
-	existingSections.forEach((section, index) => {
+	sections.forEach((section, index) => {
 		sectionIndexByKey.set(sectionKey(section.courseId, section.id), index);
 	});
+	return sectionIndexByKey;
+};
+
+const upsertSections = (
+	existingSections: Section[],
+	incomingSections: Map<string, NormalizedSection>,
+	stats: IngestApplyStats
+): boolean => {
+	let sectionsChanged = false;
+	const sectionIndexByKey = buildSectionIndexByKey(existingSections);
 
 	for (const [key, incomingSection] of incomingSections) {
 		const existingIndex = sectionIndexByKey.get(key);
@@ -91,15 +115,24 @@ export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]
 		}
 
 		const currentSection = existingSections[existingIndex];
-		if (isSameSection(currentSection, incomingSection)) {
-			continue;
+		if (!isSameSection(currentSection, incomingSection)) {
+			existingSections[existingIndex] = { ...incomingSection };
+			stats.sections_modified += 1;
+			sectionsChanged = true;
 		}
-
-		existingSections[existingIndex] = { ...incomingSection };
-		stats.sections_modified += 1;
-		sectionsChanged = true;
 	}
 
+	return sectionsChanged;
+};
+
+const persistChangedResources = async (
+	courseModel: Courses,
+	sectionModel: Sections,
+	existingCourses: RawCourse[],
+	existingSections: Section[],
+	coursesChanged: boolean,
+	sectionsChanged: boolean
+): Promise<void> => {
 	if (coursesChanged) {
 		await courseModel.replaceAllCourses(existingCourses);
 	}
@@ -107,6 +140,29 @@ export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]
 	if (sectionsChanged) {
 		await sectionModel.replaceAllSections(existingSections);
 	}
+};
+
+export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]): Promise<IngestApplyStats> => {
+	const courseModel = new Courses();
+	const sectionModel = new Sections();
+	const { incomingCourses, incomingSections } = buildIncomingMaps(offerings);
+	const stats = initializeApplyStats(incomingCourses.size, incomingSections.size);
+	const [existingCourses, existingSections] = await Promise.all([
+		courseModel.getAllCourses(),
+		sectionModel.getAllSections(),
+	]);
+
+	const coursesChanged = upsertCourses(existingCourses, incomingCourses, stats);
+	const sectionsChanged = upsertSections(existingSections, incomingSections, stats);
+
+	await persistChangedResources(
+		courseModel,
+		sectionModel,
+		existingCourses,
+		existingSections,
+		coursesChanged,
+		sectionsChanged
+	);
 
 	return stats;
 };
