@@ -4,11 +4,13 @@ import CourseList from "./components/CourseList";
 import CourseForm from "./components/CourseForm";
 import SectionList from "./components/SectionList";
 import SectionForm from "./components/SectionForm";
+import BulkUploadPanel from "./components/BulkUploadPanel";
 
 type View = "list" | "add" | "edit";
 
 function App() {
 	const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+	const [courseReloadVersion, setCourseReloadVersion] = useState(0);
 
 	const [courseView, setCourseView] = useState<View>("list");
 	const [sectionView, setSectionView] = useState<View>("list");
@@ -70,11 +72,17 @@ function App() {
 		setEditingSection(null);
 	};
 
+	const handleUploadCompleted = () => {
+		setCourseReloadVersion((version) => version + 1);
+	};
+
 	return (
 		<div className="app">
 			<header className="app-header">
 				<h1>InsightUBC - Course Explorer</h1>
 			</header>
+
+			<BulkUploadPanel onCompleted={handleUploadCompleted} />
 
 			<div className="app-content">
 				<div className="column courses-column">
@@ -90,6 +98,7 @@ function App() {
 					{courseView === "list" ? (
 						<CourseList
 							selectedCourse={selectedCourse}
+							reloadVersion={courseReloadVersion}
 							onSelect={handleCourseSelect}
 							onEdit={handleCourseEdit}
 							onDelete={handleCourseDelete}

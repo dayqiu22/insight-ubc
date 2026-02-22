@@ -4,12 +4,13 @@ import { getCourses, deleteCourse } from "../api/uniflow";
 
 interface Props {
 	selectedCourse: string | null;
+	reloadVersion: number;
 	onSelect: (courseId: string) => void;
 	onEdit: (course: Course) => void;
 	onDelete: (courseId: string) => void;
 }
 
-export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete }: Props) {
+export default function CourseList({ selectedCourse, reloadVersion, onSelect, onEdit, onDelete }: Props) {
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [total, setTotal] = useState(0);
 	const [loading, setLoading] = useState(true);
@@ -17,7 +18,7 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 
 	useEffect(() => {
 		void loadCourses();
-	}, []);
+	}, [reloadVersion]);
 
 	const loadCourses = async () => {
 		try {

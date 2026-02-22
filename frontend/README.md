@@ -41,9 +41,17 @@ This command:
 - Uses no organization abstraction
 - Reads courses from `/api/v1/courses`
 - Reads sections from `/api/v1/courses/{course}/sections`
+- Supports bulk dataset upload via `/api/v1/datasets`
 - Handles list payloads in both forms:
   - array form: `[...]`
   - paginated form: `{ total, limit, offset, items }`
+
+## Bulk Upload UI
+
+- Select a `.zip` file and submit from the **Bulk Upload** panel.
+- `kind` is fixed internally to `course_offerings`.
+- The UI polls dataset job status until `processing` becomes `completed` or `failed`.
+- On `completed`, the courses list refreshes automatically.
 
 ## Demo Data Format
 
