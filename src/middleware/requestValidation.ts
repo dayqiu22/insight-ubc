@@ -8,6 +8,9 @@ import {
 	EXPECT_NUMBER,
 	EXPECT_INTEGER,
 	EXPECT_OBJECT,
+	COURSE_OFFERINGS_KIND,
+	EXPECT_COURSE_OFFERINGS,
+	EXPECT_NON_EMPTY_FILE,
 } from "../helpers/reqResConstsHelpers";
 import StatusCodes from "http-status-codes";
 
@@ -166,8 +169,8 @@ const validateSearchBody = (req: Request, res: Response, next: NextFunction): vo
 	const { kind, query } = req.body;
 	if (kind === undefined) {
 		fields.kind = MISSING;
-	} else if (typeof kind !== "string" || kind !== "course_offerings") {
-		fields.kind = "expected to be course_offerings";
+	} else if (typeof kind !== "string" || kind !== COURSE_OFFERINGS_KIND) {
+		fields.kind = EXPECT_COURSE_OFFERINGS;
 	}
 	fields = validateObjectField(query, "query", fields);
 
@@ -178,4 +181,27 @@ const validateSearchBody = (req: Request, res: Response, next: NextFunction): vo
 	next();
 };
 
-export { courseExists, validateCourseBody, validateSectionBody, validateSearchBody, validatePaginationParams };
+const validateDatasetUploadBody = (req: Request, res: Response, next: NextFunction): void => {
+	const fields: any = {};
+	const kind = req.body?.kind;
+	if (kind === undefined) {
+		fields.kind = MISSING;
+	} else if (typeof kind !== "string" || kind !== COURSE_OFFERINGS_KIND) {
+		fields.kind = EXPECT_COURSE_OFFERINGS;
+	}
+
+	const archiveFile = req.file as Express.Multer.File | undefined;
+	if (!archiveFile) {
+		fields.archive = MISSING;
+	} else if (!archiveFile.buffer || archiveFile.buffer.length === 0) {
+		fields.archive = EXPECT_NON_EMPTY_FILE;
+	}
+
+	if (Object.keys(fields).length > 0) {
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+	next();
+};
+
+export { courseExists, validateCourseBody, validateSectionBody, validateSearchBody, validatePaginationParams, validateDatasetUploadBody };

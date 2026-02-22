@@ -1,13 +1,21 @@
 export const API_BASE_URL = "/api/v1";
 export const COURSES_PREFIX = "courses";
 export const SECTIONS_PREFIX = "sections";
+export const DATASETS_PREFIX = "datasets";
+export const COURSE_OFFERINGS_KIND = "course_offerings";
+export const DATASET_ACCEPTED_MESSAGE = "Dataset accepted for processing";
+export const DATASET_PROCESSING_MESSAGE = "Processing in progress";
+export const DATASET_COMPLETE_MESSAGE = "Dataset processing complete";
+export const DATASET_INVALID_ZIP_MESSAGE = "Data is not in a valid zip format";
+export const DATASET_MISSING_COURSES_ROOT_MESSAGE = "Missing root courses directory";
 
 export const MISSING = "required but missing";
 export const EXPECT_STRING = "expected a string";
-``;
 export const EXPECT_NUMBER = "expected a number";
 export const EXPECT_INTEGER = "expected an integer";
 export const EXPECT_OBJECT = "expected an object";
+export const EXPECT_COURSE_OFFERINGS = "expected to be course_offerings";
+export const EXPECT_NON_EMPTY_FILE = "expected non-empty file";
 
 export const DEFAULT_LIMIT = 100;
 export const DEFAULT_OFFSET = 0;
@@ -38,5 +46,14 @@ export const tooLongResponse = (limit: number): { error: string; message: string
 		error: "Too many results",
 		message: `Query would return more than ${limit} results`,
 		limit,
+	};
+};
+
+export const datasetAcceptedResponse = (id: string): { id: string; status: string; kind: string; message: string } => {
+	return {
+		id,
+		status: "processing",
+		kind: COURSE_OFFERINGS_KIND,
+		message: DATASET_ACCEPTED_MESSAGE,
 	};
 };
