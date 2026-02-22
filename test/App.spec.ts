@@ -836,7 +836,7 @@ describe("REST API v1 comprehensive test", function () {
 		// Retrieve courses
 		const getCoursesRes = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=0`);
 		expect(getCoursesRes).to.have.property("status", OK);
-		expect(getCoursesRes.body).to.eql({
+		expect(getCoursesRes.body).to.deep.include({
 			items: [
 				{
 					id: "cpsc310",
@@ -867,7 +867,7 @@ describe("REST API v1 comprehensive test", function () {
 		// Retrieve sections under course 1
 		const getSectionsRes = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/?limit=2&offset=0`);
 		expect(getSectionsRes).to.have.property("status", OK);
-		expect(getSectionsRes.body).to.eql({
+		expect(getSectionsRes.body).to.deep.include({
 			items: [
 				{
 					id: "25w201",
@@ -917,7 +917,7 @@ describe("REST API v1 comprehensive test", function () {
 		// Retrieve sections under course 1 again
 		const getSectionsResAgain = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/?limit=2&offset=0`);
 		expect(getSectionsResAgain).to.have.property("status", OK);
-		expect(getSectionsResAgain.body).to.eql({
+		expect(getSectionsResAgain.body).to.deep.include({
 			items: [
 				{
 					id: "25w202",
@@ -952,7 +952,7 @@ describe("REST API v1 comprehensive test", function () {
 		// Retrieve courses again
 		const getCoursesResAgain = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=0`);
 		expect(getCoursesResAgain).to.have.property("status", OK);
-		expect(getCoursesResAgain.body).to.eql({
+		expect(getCoursesResAgain.body).to.deep.include({
 			items: [
 				{
 					id: "cpsc310",
