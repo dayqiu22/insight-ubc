@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { datasetAcceptedResponse, DATASET_INVALID_ZIP_MESSAGE, notFoundResponse } from "../helpers/reqResConstsHelpers";
@@ -6,13 +5,28 @@ import { createProcessingDatasetJob, Datasets } from "../models/datasets";
 import { failDatasetUpload, processDatasetUpload } from "../services/upload/processDatasetUpload";
 
 const datasetsModel = new Datasets();
+const MAX_ID_GENERATION_ATTEMPTS = 1000;
+let datasetIdSequence = 0;
 
-const createDatasetJobId = (): string => {
-	return `upload_${randomUUID()}`;
+const nextDatasetIdCandidate = (): string => {
+	datasetIdSequence += 1;
+	return `upload_${Date.now()}_${datasetIdSequence}`;
+};
+
+const createDatasetJobId = async (): Promise<string> => {
+	for (let attempt = 0; attempt < MAX_ID_GENERATION_ATTEMPTS; attempt += 1) {
+		const candidate = nextDatasetIdCandidate();
+		const existingJob = await datasetsModel.getDatasetJobById(candidate);
+		if (!existingJob) {
+			return candidate;
+		}
+	}
+
+	throw new Error("Unable to generate unique dataset id");
 };
 
 const postDataset = async (req: Request, res: Response): Promise<void> => {
-	const datasetId = createDatasetJobId();
+	const datasetId = await createDatasetJobId();
 	const processingJob = createProcessingDatasetJob(datasetId);
 	await datasetsModel.createDatasetJob(processingJob);
 	res.status(StatusCodes.ACCEPTED).json(datasetAcceptedResponse(datasetId));
