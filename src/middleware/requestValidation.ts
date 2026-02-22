@@ -22,6 +22,29 @@ const courseExists = async (req: Request, res: Response, next: NextFunction): Pr
 	next();
 };
 
+const validatePaginationParams = (req: Request, res: Response, next: NextFunction): void => {
+	const minLimit = 1;
+	const maxLimit = 5000;
+	const { limit, offset } = req.query;
+	const limitNum = Number(limit);
+	const offsetNum = Number(offset);
+	let paramsErrors : any = {};
+	if (limit === undefined || isNaN(limitNum) || !Number.isInteger(limitNum) || limitNum < minLimit || limitNum > maxLimit) {
+		paramsErrors.limit = `expected an integer between ${minLimit} and ${maxLimit}`;
+	}
+	if (offset === undefined || isNaN(offsetNum) || !Number.isInteger(offsetNum) || offsetNum < 0) {
+		paramsErrors.offset = "expected an integer >= 0";
+	}
+	if (Object.keys(paramsErrors).length > 0) {
+		res.status(StatusCodes.BAD_REQUEST).json({
+			error: "Invalid request parameters",
+			params: paramsErrors,
+		});
+		return;
+	}
+	next();
+};
+
 const validateStringField = (value: any, fieldName: string, fields: any): any => {
 	if (value === undefined) {
 		fields[fieldName] = MISSING;
@@ -57,25 +80,27 @@ const validateSectionYear = (year: number, fields: any): any => {
 	const highestYear = 2099;
 	if (year === undefined) {
 		fields.year = MISSING;
-	} else if (typeof year !== "number" || year < lowestYear || year > highestYear) {
+	} else if (typeof year !== "number" || !Number.isInteger(year) || year < lowestYear || year > highestYear) {
 		fields.year = `${EXPECT_NUMBER} between ${lowestYear} and ${highestYear}`;
 	}
 	return fields;
 };
 
 const validateSectionAvg = (avg: number, fields: any): any => {
+	const lowestAvg = 0;
+	const highestAvg = 100;
 	if (avg === undefined) {
 		fields.avg = MISSING;
-	} else if (typeof avg !== "number" || avg < 0 || avg > 100) {
-		fields.avg = `${EXPECT_NUMBER} between 0 and 100`;
+	} else if (typeof avg !== "number" || avg < lowestAvg || avg > highestAvg) {
+		fields.avg = `${EXPECT_NUMBER} between ${lowestAvg} and ${highestAvg}`;
 	}
 	return fields;
 };
 
-const validateZeroPositiveNum = (value: number, fieldName: string, fields: any): any => {
+const validateZeroPositiveInt = (value: number, fieldName: string, fields: any): any => {
 	if (value === undefined) {
 		fields[fieldName] = MISSING;
-	} else if (typeof value !== "number" || value < 0) {
+	} else if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
 		fields[fieldName] = `${EXPECT_NUMBER} >= 0`;
 	}
 	return fields;
@@ -102,9 +127,9 @@ const validateSectionBody = (req: Request, res: Response, next: NextFunction): v
 	}
 	fields = validateSectionYear(year, fields);
 	fields = validateSectionAvg(avg, fields);
-	fields = validateZeroPositiveNum(pass, "pass", fields);
-	fields = validateZeroPositiveNum(fail, "fail", fields);
-	fields = validateZeroPositiveNum(audit, "audit", fields);
+	fields = validateZeroPositiveInt(pass, "pass", fields);
+	fields = validateZeroPositiveInt(fail, "fail", fields);
+	fields = validateZeroPositiveInt(audit, "audit", fields);
 
 	if (Object.keys(fields).length > 0) {
 		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
