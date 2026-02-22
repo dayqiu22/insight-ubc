@@ -1,8 +1,9 @@
 import JSZip from "jszip";
 import { IngestParseResult, IngestParseStats, NormalizedCourse, NormalizedOffering, NormalizedSection } from "./types";
+import { DATASET_INVALID_ZIP_MESSAGE, DATASET_MISSING_COURSES_ROOT_MESSAGE } from "../../helpers/reqResConstsHelpers";
 
-const INVALID_ZIP_MESSAGE = "Data is not in a valid zip format";
-const MISSING_COURSES_ROOT_MESSAGE = "Missing root courses directory";
+const INVALID_ZIP_MESSAGE = DATASET_INVALID_ZIP_MESSAGE;
+const MISSING_COURSES_ROOT_MESSAGE = DATASET_MISSING_COURSES_ROOT_MESSAGE;
 const OVERALL_SECTION_YEAR = 1900;
 
 interface NormalizedRecordsResult {
