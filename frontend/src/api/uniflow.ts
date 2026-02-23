@@ -8,6 +8,7 @@ type ApiError = {
 	error: string;
 	message: string;
 	fields?: StringMap;
+	params?: StringMap;
 };
 
 type PaginationParams = {
@@ -100,6 +101,10 @@ async function handleResponse(response: Response): Promise<unknown> {
 		const fields = toStringMap(payload?.fields);
 		if (fields) {
 			error.fields = fields;
+		}
+		const params = toStringMap(payload?.params);
+		if (params) {
+			error.params = params;
 		}
 
 		throw error;
