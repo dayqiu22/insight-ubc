@@ -43,7 +43,9 @@ export class Sections {
 
 	public async getAllSectionsByCourse(courseId: string): Promise<Section[]> {
 		const sections = await this.loadSections();
-		return sections.filter((section) => section.courseId === courseId);
+		const sectionsInCourse = sections.filter((section) => section.courseId === courseId);
+		const sortedIdSections = sectionsInCourse.sort((a, b) => a.id.localeCompare(b.id));
+		return sortedIdSections;
 	}
 
 	public async replaceAllSections(sections: Section[]): Promise<void> {

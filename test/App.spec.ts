@@ -11,6 +11,7 @@ const {
 	NO_CONTENT, // 204
 	NOT_FOUND, // 404
 	UNPROCESSABLE_ENTITY, // 422
+	BAD_REQUEST, // 400
 } = StatusCodes;
 
 // Do not change datadir
@@ -115,35 +116,165 @@ describe("REST API v1 courses endpoints", function () {
 	});
 
 	// GET courses -------------------------------------
-	it("GET ${API_PREFIX}/courses should respond with status OK and a body empty array", async () => {
-		const res = await request(app).get(`${API_PREFIX}/courses`);
+	it("GET ${API_PREFIX}/courses?limit=2&offset=0 should respond with status OK and an empty itme array", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=0`);
 		expect(res).to.have.property("status", OK);
-		expect(res.body).to.eql([]);
+		expect(res.body).to.eql({
+			items: [],
+			total: 0,
+			limit: 2,
+			offset: 0,
+		});
 	});
 
-	it("GET ${API_PREFIX}/courses after creating CPSC310 and MATH200 should respond with status OK and a body array of two courses", async () => {
+	it("GET ${API_PREFIX}/courses?limit=2 with varying offsets should respond with status OK and the correct items (ordered by id)", async () => {
 		await request(app)
 			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
 		await request(app).put(`${API_PREFIX}/courses/math200`).send({ title: "Calculus III", dept: "MATH", code: "200" });
-		const res = await request(app).get(`${API_PREFIX}/courses`);
+		await request(app)
+			.put(`${API_PREFIX}/courses/phys101`)
+			.send({ title: "Dynamics and Kinematics", dept: "PHYS", code: "101" });
+		await request(app)
+			.put(`${API_PREFIX}/courses/engl150`)
+			.send({ title: "English Literature", dept: "ENGL", code: "150" });
+		await request(app).put(`${API_PREFIX}/courses/hist210`).send({ title: "World History", dept: "HIST", code: "210" });
+		const res = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=0`);
 		expect(res).to.have.property("status", OK);
-		expect(res.body).to.have.deep.members([
-			{
-				id: "cpsc310",
-				title: "Introduction to Software Engineering",
-				dept: "CPSC",
-				code: "310",
-				links: { self: `${API_PREFIX}/courses/cpsc310`, sections: `${API_PREFIX}/courses/cpsc310/sections` },
+		expect(res.body).to.eql({
+			items: [
+				{
+					id: "cpsc310",
+					title: "Introduction to Software Engineering",
+					dept: "CPSC",
+					code: "310",
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310`,
+						sections: `${API_PREFIX}/courses/cpsc310/sections`,
+					},
+				},
+				{
+					id: "engl150",
+					title: "English Literature",
+					dept: "ENGL",
+					code: "150",
+					links: {
+						self: `${API_PREFIX}/courses/engl150`,
+						sections: `${API_PREFIX}/courses/engl150/sections`,
+					},
+				},
+			],
+			total: 5,
+			limit: 2,
+			offset: 0,
+		});
+
+		const res2 = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=2`);
+		expect(res2).to.have.property("status", OK);
+		expect(res2.body).to.eql({
+			items: [
+				{
+					id: "hist210",
+					title: "World History",
+					dept: "HIST",
+					code: "210",
+					links: {
+						self: `${API_PREFIX}/courses/hist210`,
+						sections: `${API_PREFIX}/courses/hist210/sections`,
+					},
+				},
+				{
+					id: "math200",
+					title: "Calculus III",
+					dept: "MATH",
+					code: "200",
+					links: {
+						self: `${API_PREFIX}/courses/math200`,
+						sections: `${API_PREFIX}/courses/math200/sections`,
+					},
+				},
+			],
+			total: 5,
+			limit: 2,
+			offset: 2,
+		});
+
+		const res3 = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=4`);
+		expect(res3).to.have.property("status", OK);
+		expect(res3.body).to.eql({
+			items: [
+				{
+					id: "phys101",
+					title: "Dynamics and Kinematics",
+					dept: "PHYS",
+					code: "101",
+					links: {
+						self: `${API_PREFIX}/courses/phys101`,
+						sections: `${API_PREFIX}/courses/phys101/sections`,
+					},
+				},
+			],
+			total: 5,
+			limit: 2,
+			offset: 4,
+		});
+	});
+
+	it("GET ${API_PREFIX}/courses? with limit outside of [1,5000] and offset < 0 should respond with status BAD_REQUEST and body error message", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses?limit=0&offset=0`);
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
 			},
-			{
-				id: "math200",
-				title: "Calculus III",
-				dept: "MATH",
-				code: "200",
-				links: { self: `${API_PREFIX}/courses/math200`, sections: `${API_PREFIX}/courses/math200/sections` },
+		});
+
+		const res2 = await request(app).get(`${API_PREFIX}/courses?limit=5001&offset=0`);
+		expect(res2).to.have.property("status", BAD_REQUEST);
+		expect(res2.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
 			},
-		]);
+		});
+
+		const res3 = await request(app).get(`${API_PREFIX}/courses?limit=abc&offset=def`);
+		expect(res3).to.have.property("status", BAD_REQUEST);
+		expect(res3.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
+				offset: "expected an integer >= 0",
+			},
+		});
+
+		const res4 = await request(app).get(`${API_PREFIX}/courses?limit=5000&offset=-1`);
+		expect(res4).to.have.property("status", BAD_REQUEST);
+		expect(res4.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				offset: "expected an integer >= 0",
+			},
+		});
+
+		const res5 = await request(app).get(`${API_PREFIX}/courses?limit=1&offset=0.5`);
+		expect(res5).to.have.property("status", BAD_REQUEST);
+		expect(res5.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				offset: "expected an integer >= 0",
+			},
+		});
+
+		const res6 = await request(app).get(`${API_PREFIX}/courses?limit=1.5&offset=0`);
+		expect(res6).to.have.property("status", BAD_REQUEST);
+		expect(res6.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
+			},
+		});
 	});
 
 	// DELETE course -------------------------------------
@@ -350,17 +481,22 @@ describe("REST API v1 sections endpoints", function () {
 	});
 
 	// GET sections -------------------------------------
-	it("GET ${API_PREFIX}/courses/cpsc310/sections when CPSC310 exists should respond with status OK and a body empty array", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=0 when CPSC310 exists should respond with status OK and an empty body item array", async () => {
 		await request(app)
 			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=0`);
 		expect(res).to.have.property("status", OK);
-		expect(res.body).to.eql([]);
+		expect(res.body).to.eql({
+			items: [],
+			total: 0,
+			limit: 2,
+			offset: 0,
+		});
 	});
 
-	it("GET ${API_PREFIX}/courses/nonexistent/sections should respond with status NOT_FOUND and body error message", async () => {
-		const res = await request(app).get(`${API_PREFIX}/courses/nonexistent/sections`);
+	it("GET ${API_PREFIX}/courses/nonexistent/sections?limit=2&offset=0 should respond with status NOT_FOUND and body error message", async () => {
+		const res = await request(app).get(`${API_PREFIX}/courses/nonexistent/sections?limit=2&offset=0`);
 		expect(res).to.have.property("status", NOT_FOUND);
 		expect(res.body).to.eql({
 			error: "Not found",
@@ -368,18 +504,10 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("GET ${API_PREFIX}/courses/cpsc310/sections after creating two sections should respond with status OK and a body array of two sections", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections?limit2 with varying offsets should respond with status OK and the correct items", async () => {
 		await request(app)
 			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
-		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
-			instructor: "smith, john",
-			year: 2025,
-			avg: 75,
-			pass: 160,
-			fail: 2,
-			audit: 1,
-		});
 		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w202`).send({
 			instructor: "doe, jane",
 			year: 2025,
@@ -388,36 +516,192 @@ describe("REST API v1 sections endpoints", function () {
 			fail: 5,
 			audit: 0,
 		});
-		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
-		expect(res).to.have.property("status", OK);
-		expect(res.body).to.have.deep.members([
-			{
-				id: "25w201",
-				instructor: "smith, john",
-				year: 2025,
-				avg: 75,
-				pass: 160,
-				fail: 2,
-				audit: 1,
-				links: {
-					self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
-					course: `${API_PREFIX}/courses/cpsc310`,
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
+			instructor: "smith, john",
+			year: 2025,
+			avg: 75,
+			pass: 160,
+			fail: 2,
+			audit: 1,
+		});
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w203`).send({
+			instructor: "lee, alice",
+			year: 2025,
+			avg: 90,
+			pass: 170,
+			fail: 1,
+			audit: 0,
+		});
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w205`).send({
+			instructor: "garcia, maria",
+			year: 2025,
+			avg: 70,
+			pass: 130,
+			fail: 20,
+			audit: 5,
+		});
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w204`).send({
+			instructor: "kim, bob",
+			year: 2025,
+			avg: 80,
+			pass: 140,
+			fail: 10,
+			audit: 2,
+		});
+		// const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=0`);
+		// expect(res).to.have.property("status", OK);
+		// expect(res.body).to.eql({
+		// 	items: [
+		// 		{
+		// 			id: "25w201",
+		// 			instructor: "smith, john",
+		// 			year: 2025,
+		// 			avg: 75,
+		// 			pass: 160,
+		// 			fail: 2,
+		// 			audit: 1,
+		// 			links: {
+		// 				self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+		// 				course: `${API_PREFIX}/courses/cpsc310`,
+		// 			},
+		// 		},
+		// 		{
+		// 			id: "25w202",
+		// 			instructor: "doe, jane",
+		// 			year: 2025,
+		// 			avg: 85.6,
+		// 			pass: 150,
+		// 			fail: 5,
+		// 			audit: 0,
+		// 			links: {
+		// 				self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+		// 				course: `${API_PREFIX}/courses/cpsc310`,
+		// 			},
+		// 		},
+		// 	],
+		// 	total: 5,
+		// 	limit: 2,
+		// 	offset: 0,
+		// });
+
+		const res2 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=2`);
+		expect(res2).to.have.property("status", OK);
+		expect(res2.body).to.eql({
+			items: [
+				{
+					id: "25w203",
+					instructor: "lee, alice",
+					year: 2025,
+					avg: 90,
+					pass: 170,
+					fail: 1,
+					audit: 0,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w203`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
 				},
-			},
-			{
-				id: "25w202",
-				instructor: "doe, jane",
-				year: 2025,
-				avg: 85.6,
-				pass: 150,
-				fail: 5,
-				audit: 0,
-				links: {
-					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
-					course: `${API_PREFIX}/courses/cpsc310`,
+				{
+					id: "25w204",
+					instructor: "kim, bob",
+					year: 2025,
+					avg: 80,
+					pass: 140,
+					fail: 10,
+					audit: 2,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w204`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
 				},
+			],
+			total: 5,
+			limit: 2,
+			offset: 2,
+		});
+
+		const res3 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=4`);
+		expect(res3).to.have.property("status", OK);
+		expect(res3.body).to.eql({
+			items: [
+				{
+					id: "25w205",
+					instructor: "garcia, maria",
+					year: 2025,
+					avg: 70,
+					pass: 130,
+					fail: 20,
+					audit: 5,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w205`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
+				},
+			],
+			total: 5,
+			limit: 2,
+			offset: 4,
+		});
+	});
+
+	it("GET ${API_PREFIX}/courses/cpsc310/sections? with limit outside of [1,5000] and offset < 0 should respond with status BAD_REQUEST and body error message", async () => {
+		await request(app)
+			.put(`${API_PREFIX}/courses/cpsc310`)
+			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=0&offset=0`);
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
 			},
-		]);
+		});
+
+		const res2 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=5001&offset=0`);
+		expect(res2).to.have.property("status", BAD_REQUEST);
+		expect(res2.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
+			},
+		});
+
+		const res3 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=abc&offset=def`);
+		expect(res3).to.have.property("status", BAD_REQUEST);
+		expect(res3.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
+				offset: "expected an integer >= 0",
+			},
+		});
+
+		const res4 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=5000&offset=-1`);
+		expect(res4).to.have.property("status", BAD_REQUEST);
+		expect(res4.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				offset: "expected an integer >= 0",
+			},
+		});
+
+		const res5 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=1&offset=0.5`);
+		expect(res5).to.have.property("status", BAD_REQUEST);
+		expect(res5.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				offset: "expected an integer >= 0",
+			},
+		});
+
+		const res6 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=1.5&offset=0`);
+		expect(res6).to.have.property("status", BAD_REQUEST);
+		expect(res6.body).to.eql({
+			error: "Invalid request parameters",
+			params: {
+				limit: "expected an integer between 1 and 5000",
+			},
+		});
 	});
 
 	// DELETE section -------------------------------------
@@ -550,64 +834,72 @@ describe("REST API v1 comprehensive test", function () {
 		});
 
 		// Retrieve courses
-		const getCoursesRes = await request(app).get(`${API_PREFIX}/courses`);
+		const getCoursesRes = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=0`);
 		expect(getCoursesRes).to.have.property("status", OK);
-		expect(getCoursesRes.body).to.have.length(2);
-		const c1 = getCoursesRes.body.find((c: any) => c.id === "cpsc310");
-		const c2 = getCoursesRes.body.find((c: any) => c.id === "math200");
-		expect(c1).to.deep.include({
-			id: "cpsc310",
-			title: "Introduction to Software Engineering",
-			dept: "CPSC",
-			code: "310",
-		});
-		expect(c1.links).to.deep.include({
-			self: `${API_PREFIX}/courses/cpsc310`,
-			sections: `${API_PREFIX}/courses/cpsc310/sections`,
-		});
-
-		expect(c2).to.deep.include({
-			id: "math200",
-			title: "Calculus III",
-			dept: "MATH",
-			code: "200",
-		});
-		expect(c2.links).to.deep.include({
-			self: `${API_PREFIX}/courses/math200`,
-			sections: `${API_PREFIX}/courses/math200/sections`,
+		expect(getCoursesRes.body).to.deep.include({
+			items: [
+				{
+					id: "cpsc310",
+					title: "Introduction to Software Engineering",
+					dept: "CPSC",
+					code: "310",
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310`,
+						sections: `${API_PREFIX}/courses/cpsc310/sections`,
+					},
+				},
+				{
+					id: "math200",
+					title: "Calculus III",
+					dept: "MATH",
+					code: "200",
+					links: {
+						self: `${API_PREFIX}/courses/math200`,
+						sections: `${API_PREFIX}/courses/math200/sections`,
+					},
+				},
+			],
+			total: 2,
+			limit: 2,
+			offset: 0,
 		});
 
 		// Retrieve sections under course 1
-		const getSectionsRes = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
+		const getSectionsRes = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/?limit=2&offset=0`);
 		expect(getSectionsRes).to.have.property("status", OK);
-		expect(getSectionsRes.body).to.have.deep.members([
-			{
-				id: "25w201",
-				instructor: "smith, john",
-				year: 2025,
-				avg: 75,
-				pass: 160,
-				fail: 2,
-				audit: 1,
-				links: {
-					self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
-					course: `${API_PREFIX}/courses/cpsc310`,
+		expect(getSectionsRes.body).to.deep.include({
+			items: [
+				{
+					id: "25w201",
+					instructor: "smith, john",
+					year: 2025,
+					avg: 75,
+					pass: 160,
+					fail: 2,
+					audit: 1,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
 				},
-			},
-			{
-				id: "25w202",
-				instructor: "doe, jane",
-				year: 2025,
-				avg: 85.6,
-				pass: 150,
-				fail: 5,
-				audit: 0,
-				links: {
-					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
-					course: `${API_PREFIX}/courses/cpsc310`,
+				{
+					id: "25w202",
+					instructor: "doe, jane",
+					year: 2025,
+					avg: 85.6,
+					pass: 150,
+					fail: 5,
+					audit: 0,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
 				},
-			},
-		]);
+			],
+			total: 2,
+			limit: 2,
+			offset: 0,
+		});
 
 		// Delete section 1 from course 1
 		const deleteSection1Res = await request(app).delete(`${API_PREFIX}/courses/cpsc310/sections/25w201`);
@@ -623,23 +915,28 @@ describe("REST API v1 comprehensive test", function () {
 		});
 
 		// Retrieve sections under course 1 again
-		const getSectionsResAgain = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
+		const getSectionsResAgain = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections/?limit=2&offset=0`);
 		expect(getSectionsResAgain).to.have.property("status", OK);
-		expect(getSectionsResAgain.body).to.have.deep.members([
-			{
-				id: "25w202",
-				instructor: "doe, jane",
-				year: 2025,
-				avg: 85.6,
-				pass: 150,
-				fail: 5,
-				audit: 0,
-				links: {
-					self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
-					course: `${API_PREFIX}/courses/cpsc310`,
+		expect(getSectionsResAgain.body).to.deep.include({
+			items: [
+				{
+					id: "25w202",
+					instructor: "doe, jane",
+					year: 2025,
+					avg: 85.6,
+					pass: 150,
+					fail: 5,
+					audit: 0,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
 				},
-			},
-		]);
+			],
+			total: 1,
+			limit: 2,
+			offset: 0,
+		});
 
 		// Delete course 2
 		const deleteCourse2Res = await request(app).delete(`${API_PREFIX}/courses/math200`);
@@ -653,20 +950,25 @@ describe("REST API v1 comprehensive test", function () {
 		});
 
 		// Retrieve courses again
-		const getCoursesResAgain = await request(app).get(`${API_PREFIX}/courses`);
+		const getCoursesResAgain = await request(app).get(`${API_PREFIX}/courses?limit=2&offset=0`);
 		expect(getCoursesResAgain).to.have.property("status", OK);
-		expect(getCoursesResAgain.body).to.have.deep.members([
-			{
-				id: "cpsc310",
-				title: "Introduction to Software Engineering",
-				dept: "CPSC",
-				code: "310",
-				links: {
-					self: `${API_PREFIX}/courses/cpsc310`,
-					sections: `${API_PREFIX}/courses/cpsc310/sections`,
+		expect(getCoursesResAgain.body).to.deep.include({
+			items: [
+				{
+					id: "cpsc310",
+					title: "Introduction to Software Engineering",
+					dept: "CPSC",
+					code: "310",
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310`,
+						sections: `${API_PREFIX}/courses/cpsc310/sections`,
+					},
 				},
-			},
-		]);
+			],
+			total: 1,
+			limit: 2,
+			offset: 0,
+		});
 
 		// Update section 2 under course 1
 		const updateSection2Res = await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w202`).send({

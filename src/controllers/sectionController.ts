@@ -1,6 +1,13 @@
 import { Request, Response } from "express";
 import { Section, Sections } from "../models/sections";
-import { API_BASE_URL, COURSES_PREFIX, SECTIONS_PREFIX, notFoundResponse } from "../helpers/reqResConstsHelpers";
+import {
+	API_BASE_URL,
+	COURSES_PREFIX,
+	SECTIONS_PREFIX,
+	notFoundResponse,
+	DEFAULT_LIMIT,
+	DEFAULT_OFFSET,
+} from "../helpers/reqResConstsHelpers";
 import { StatusCodes } from "http-status-codes";
 
 const sectionModel = new Sections();
@@ -13,17 +20,27 @@ const getSectionLinks = async (courseId: string, sectionId: string): Promise<{ s
 	};
 };
 
-const getAllSections = async (req: Request, res: Response): Promise<void> => {
+const getSectionsPaginated = async (req: Request, res: Response): Promise<void> => {
+	const limit: number = Number(req.query.limit as string) || DEFAULT_LIMIT;
+	const offset: number = Number(req.query.offset as string) || DEFAULT_OFFSET;
+
 	const course: string = req.params.course;
 	const sections: Section[] = await sectionModel.getAllSectionsByCourse(course);
-	const sectionsWithLinks = await Promise.all(
-		sections.map(async (section) => {
+	const paginatedSections = sections.slice(offset, offset + limit);
+	const paginatedSectionsWithLinks = await Promise.all(
+		paginatedSections.map(async (section) => {
 			const { courseId, ...rawSection } = section;
 			const links = await getSectionLinks(courseId, section.id);
 			return { ...rawSection, links };
 		})
 	);
-	res.status(StatusCodes.OK).json(sectionsWithLinks);
+	const response = {
+		items: paginatedSectionsWithLinks,
+		total: sections.length,
+		limit: limit,
+		offset: offset,
+	};
+	res.status(StatusCodes.OK).json(response);
 };
 
 const getSectionById = async (req: Request, res: Response): Promise<void> => {
@@ -67,4 +84,4 @@ const deleteSection = async (req: Request, res: Response): Promise<void> => {
 	}
 };
 
-export { getAllSections, getSectionById, putSection, deleteSection };
+export { getSectionsPaginated, getSectionById, putSection, deleteSection };
