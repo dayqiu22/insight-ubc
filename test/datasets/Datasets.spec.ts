@@ -151,6 +151,26 @@ describe("REST API v1 datasets endpoints", function () {
 		await waitForTerminalDatasetStatus(app, res.body.id);
 	});
 
+	it("POST /api/v1/datasets should generate unique ids for sequential uploads", async () => {
+		const validArchive = await buildValidCourseOfferingsZip();
+		const firstRes = await request(app)
+			.post(`${API_PREFIX}/datasets`)
+			.field("kind", COURSE_OFFERINGS_KIND)
+			.attach("archive", validArchive, "first.zip");
+		expect(firstRes.status).to.equal(ACCEPTED);
+		expect(firstRes.body.id).to.be.a("string");
+		await waitForTerminalDatasetStatus(app, firstRes.body.id);
+
+		const secondRes = await request(app)
+			.post(`${API_PREFIX}/datasets`)
+			.field("kind", COURSE_OFFERINGS_KIND)
+			.attach("archive", validArchive, "second.zip");
+		expect(secondRes.status).to.equal(ACCEPTED);
+		expect(secondRes.body.id).to.be.a("string");
+		expect(firstRes.body.id).to.not.equal(secondRes.body.id);
+		await waitForTerminalDatasetStatus(app, secondRes.body.id);
+	});
+
 	it("GET /api/v1/datasets/{id} for unknown id should return 404", async () => {
 		const res = await request(app).get(`${API_PREFIX}/datasets/upload_missing`);
 		expect(res.status).to.equal(NOT_FOUND);

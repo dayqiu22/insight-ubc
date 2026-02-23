@@ -33,6 +33,141 @@ body {
 	font-weight: 600;
 }
 
+.bulk-upload-panel {
+	background: white;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+	padding: 1rem 1.5rem;
+	max-width: 1400px;
+	width: calc(100% - 4rem);
+	margin: 1.5rem auto 0;
+}
+
+.bulk-upload-header h2 {
+	font-size: 1.25rem;
+	color: #212529;
+}
+
+.bulk-upload-header p {
+	color: #6c757d;
+	font-size: 0.95rem;
+	margin-top: 0.25rem;
+}
+
+.bulk-upload-form {
+	margin-top: 1rem;
+}
+
+.bulk-upload-row {
+	display: flex;
+	gap: 0.75rem;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.bulk-upload-row input[type="file"] {
+	flex: 1;
+	min-width: 280px;
+}
+
+.bulk-upload-note {
+	color: #6c757d;
+	font-size: 0.9rem;
+	margin-top: 0.5rem;
+}
+
+.bulk-upload-note code {
+	background: #f1f3f5;
+	padding: 0.15rem 0.35rem;
+	border-radius: 4px;
+}
+
+.bulk-upload-error {
+	margin: 0.75rem 0 0;
+}
+
+.dataset-status-card {
+	margin-top: 1rem;
+	padding: 1rem;
+	border: 1px solid #dee2e6;
+	border-radius: 8px;
+	background: #fbfcff;
+}
+
+.dataset-status-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.dataset-job-id {
+	font-weight: 600;
+	color: #212529;
+}
+
+.status-badge {
+	display: inline-block;
+	padding: 0.25rem 0.6rem;
+	border-radius: 999px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	text-transform: uppercase;
+}
+
+.status-processing {
+	background: #fff3cd;
+	color: #856404;
+}
+
+.status-completed {
+	background: #d4edda;
+	color: #155724;
+}
+
+.status-failed {
+	background: #f8d7da;
+	color: #721c24;
+}
+
+.dataset-status-message {
+	margin-top: 0.6rem;
+	color: #495057;
+}
+
+.dataset-status-polling {
+	margin-top: 0.4rem;
+	color: #6c757d;
+	font-size: 0.9rem;
+}
+
+.dataset-stats-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 0.65rem;
+	margin-top: 0.85rem;
+}
+
+.dataset-stat-item {
+	background: #fff;
+	border: 1px solid #e9ecef;
+	border-radius: 6px;
+	padding: 0.5rem 0.6rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.dataset-stat-label {
+	font-size: 0.85rem;
+	color: #6c757d;
+}
+
+.dataset-stat-value {
+	font-weight: 600;
+	color: #212529;
+}
+
 /* Main Content */
 .app-content {
 	display: grid;
@@ -312,9 +447,15 @@ body {
 
 /* Responsive Design */
 @media (max-width: 1200px) {
+	.bulk-upload-panel {
+		width: calc(100% - 2rem);
+		margin-top: 1rem;
+	}
+
 	.app-content {
 		grid-template-columns: 1fr;
 		gap: 1rem;
+		padding: 1rem;
 	}
 
 	.column {
