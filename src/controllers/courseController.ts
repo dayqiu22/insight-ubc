@@ -24,8 +24,8 @@ const getCourseLinks = async (courseId: string): Promise<{ self: string; section
 };
 
 const getCoursesPaginated = async (req: Request, res: Response): Promise<void> => {
-	const limit: number = Number(req.query.limit) || DEFAULT_LIMIT;
-	const offset: number = Number(req.query.offset) || DEFAULT_OFFSET;
+	const limit: number = req.query.limit !== undefined ? Number(req.query.limit as string) : DEFAULT_LIMIT;
+	const offset: number = req.query.offset !== undefined ? Number(req.query.offset as string) : DEFAULT_OFFSET;
 
 	const courses: RawCourse[] = await courseModel.getAllCourses();
 	const paginatedCourses = courses.slice(offset, offset + limit);

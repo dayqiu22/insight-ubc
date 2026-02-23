@@ -30,20 +30,24 @@ const validatePaginationParams = (req: Request, res: Response, next: NextFunctio
 	const minLimit = 1;
 	const maxLimit = 5000;
 	const { limit, offset } = req.query;
-	const limitNum = Number(limit);
-	const offsetNum = Number(offset);
 	const paramsErrors: any = {};
-	if (
-		limit === undefined ||
-		isNaN(limitNum) ||
-		!Number.isInteger(limitNum) ||
-		limitNum < minLimit ||
-		limitNum > maxLimit
-	) {
-		paramsErrors.limit = `${EXPECT_INTEGER} between ${minLimit} and ${maxLimit}`;
+	const isDigitsOnly = /^\d+$/;
+	if (limit !== undefined) {
+		const limitNum = Number(limit);
+		if (
+			!isDigitsOnly.test(limit as string) ||
+			!Number.isInteger(limitNum) ||
+			limitNum < minLimit ||
+			limitNum > maxLimit
+		) {
+			paramsErrors.limit = `${EXPECT_INTEGER} between ${minLimit} and ${maxLimit}`;
+		}
 	}
-	if (offset === undefined || isNaN(offsetNum) || !Number.isInteger(offsetNum) || offsetNum < 0) {
-		paramsErrors.offset = `${EXPECT_INTEGER} >= 0`;
+	if (offset !== undefined) {
+		const offsetNum = Number(offset);
+		if (!isDigitsOnly.test(offset as string) || !Number.isInteger(offsetNum) || offsetNum < 0) {
+			paramsErrors.offset = `${EXPECT_INTEGER} >= 0`;
+		}
 	}
 	if (Object.keys(paramsErrors).length > 0) {
 		res.status(StatusCodes.BAD_REQUEST).json({

@@ -127,7 +127,43 @@ describe("REST API v1 courses endpoints", function () {
 		});
 	});
 
-	it("GET ${API_PREFIX}/courses?limit=2 with varying offsets should respond with status OK and the correct items (ordered by id)", async () => {
+	it("GET ${API_PREFIX}/courses with no params should respond using default params with status OK and the correct items", async () => {
+		await request(app)
+			.put(`${API_PREFIX}/courses/cpsc310`)
+			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
+		await request(app).put(`${API_PREFIX}/courses/math200`).send({ title: "Calculus III", dept: "MATH", code: "200" });
+		const res = await request(app).get(`${API_PREFIX}/courses`);
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.eql({
+			items: [
+				{
+					id: "cpsc310",
+					title: "Introduction to Software Engineering",
+					dept: "CPSC",
+					code: "310",
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310`,
+						sections: `${API_PREFIX}/courses/cpsc310/sections`,
+					},
+				},
+				{
+					id: "math200",
+					title: "Calculus III",
+					dept: "MATH",
+					code: "200",
+					links: {
+						self: `${API_PREFIX}/courses/math200`,
+						sections: `${API_PREFIX}/courses/math200/sections`,
+					},
+				},
+			],
+			total: 2,
+			limit: 100,
+			offset: 0,
+		});
+	});
+
+	it("GET ${API_PREFIX}/courses?limit=2&sections=varying offsets should respond with status OK and the correct items (ordered by id)", async () => {
 		await request(app)
 			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
@@ -220,7 +256,7 @@ describe("REST API v1 courses endpoints", function () {
 		});
 	});
 
-	it("GET ${API_PREFIX}/courses? with limit outside of [1,5000] and offset < 0 should respond with status BAD_REQUEST and body error message", async () => {
+	it("GET ${API_PREFIX}/courses? with limit outside of [1,5000] or offset < 0 should respond with status BAD_REQUEST and body error message", async () => {
 		const res = await request(app).get(`${API_PREFIX}/courses?limit=0&offset=0`);
 		expect(res).to.have.property("status", BAD_REQUEST);
 		expect(res.body).to.eql({
@@ -504,7 +540,65 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("GET ${API_PREFIX}/courses/cpsc310/sections?limit2 with varying offsets should respond with status OK and the correct items", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections with no params should respond using default params with status OK and the correct items", async () => {
+		await request(app)
+			.put(`${API_PREFIX}/courses/cpsc310`)
+			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w202`).send({
+			instructor: "doe, jane",
+			year: 2025,
+			avg: 85.6,
+			pass: 150,
+			fail: 5,
+			audit: 0,
+		});
+		await request(app).put(`${API_PREFIX}/courses/cpsc310/sections/25w201`).send({
+			instructor: "smith, john",
+			year: 2025,
+			avg: 75,
+			pass: 160,
+			fail: 2,
+			audit: 1,
+		});
+
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections`);
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.eql({
+			items: [
+				{
+					id: "25w201",
+					instructor: "smith, john",
+					year: 2025,
+					avg: 75,
+					pass: 160,
+					fail: 2,
+					audit: 1,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
+				},
+				{
+					id: "25w202",
+					instructor: "doe, jane",
+					year: 2025,
+					avg: 85.6,
+					pass: 150,
+					fail: 5,
+					audit: 0,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
+				},
+			],
+			total: 2,
+			limit: 100,
+			offset: 0,
+		});
+	});
+
+	it("GET ${API_PREFIX}/courses/cpsc310/sections?limit=2&sections=varying offsets should respond with status OK and the correct items (ordered by id)", async () => {
 		await request(app)
 			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });
@@ -548,41 +642,41 @@ describe("REST API v1 sections endpoints", function () {
 			fail: 10,
 			audit: 2,
 		});
-		// const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=0`);
-		// expect(res).to.have.property("status", OK);
-		// expect(res.body).to.eql({
-		// 	items: [
-		// 		{
-		// 			id: "25w201",
-		// 			instructor: "smith, john",
-		// 			year: 2025,
-		// 			avg: 75,
-		// 			pass: 160,
-		// 			fail: 2,
-		// 			audit: 1,
-		// 			links: {
-		// 				self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
-		// 				course: `${API_PREFIX}/courses/cpsc310`,
-		// 			},
-		// 		},
-		// 		{
-		// 			id: "25w202",
-		// 			instructor: "doe, jane",
-		// 			year: 2025,
-		// 			avg: 85.6,
-		// 			pass: 150,
-		// 			fail: 5,
-		// 			audit: 0,
-		// 			links: {
-		// 				self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
-		// 				course: `${API_PREFIX}/courses/cpsc310`,
-		// 			},
-		// 		},
-		// 	],
-		// 	total: 5,
-		// 	limit: 2,
-		// 	offset: 0,
-		// });
+		const res = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=0`);
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.eql({
+			items: [
+				{
+					id: "25w201",
+					instructor: "smith, john",
+					year: 2025,
+					avg: 75,
+					pass: 160,
+					fail: 2,
+					audit: 1,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w201`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
+				},
+				{
+					id: "25w202",
+					instructor: "doe, jane",
+					year: 2025,
+					avg: 85.6,
+					pass: 150,
+					fail: 5,
+					audit: 0,
+					links: {
+						self: `${API_PREFIX}/courses/cpsc310/sections/25w202`,
+						course: `${API_PREFIX}/courses/cpsc310`,
+					},
+				},
+			],
+			total: 5,
+			limit: 2,
+			offset: 0,
+		});
 
 		const res2 = await request(app).get(`${API_PREFIX}/courses/cpsc310/sections?limit=2&offset=2`);
 		expect(res2).to.have.property("status", OK);
@@ -644,7 +738,7 @@ describe("REST API v1 sections endpoints", function () {
 		});
 	});
 
-	it("GET ${API_PREFIX}/courses/cpsc310/sections? with limit outside of [1,5000] and offset < 0 should respond with status BAD_REQUEST and body error message", async () => {
+	it("GET ${API_PREFIX}/courses/cpsc310/sections? with limit outside of [1,5000] or offset < 0 should respond with status BAD_REQUEST and body error message", async () => {
 		await request(app)
 			.put(`${API_PREFIX}/courses/cpsc310`)
 			.send({ title: "Introduction to Software Engineering", dept: "CPSC", code: "310" });

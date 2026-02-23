@@ -21,8 +21,8 @@ const getSectionLinks = async (courseId: string, sectionId: string): Promise<{ s
 };
 
 const getSectionsPaginated = async (req: Request, res: Response): Promise<void> => {
-	const limit: number = Number(req.query.limit as string) || DEFAULT_LIMIT;
-	const offset: number = Number(req.query.offset as string) || DEFAULT_OFFSET;
+	const limit: number = req.query.limit !== undefined ? Number(req.query.limit as string) : DEFAULT_LIMIT;
+	const offset: number = req.query.offset !== undefined ? Number(req.query.offset as string) : DEFAULT_OFFSET;
 
 	const course: string = req.params.course;
 	const sections: Section[] = await sectionModel.getAllSectionsByCourse(course);
