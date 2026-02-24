@@ -4,7 +4,9 @@ import CourseList from "./components/CourseList";
 import CourseForm from "./components/CourseForm";
 import SectionList from "./components/SectionList";
 import SectionForm from "./components/SectionForm";
+import SearchPanel from "./components/SearchPanel";
 
+type AppMode = "explorer" | "search";
 type View = "list" | "add" | "edit";
 
 function App() {
@@ -12,7 +14,7 @@ function App() {
 
 	const [courseView, setCourseView] = useState<View>("list");
 	const [sectionView, setSectionView] = useState<View>("list");
-
+	const [appMode, setAppMode] = useState<AppMode>("explorer");
 	const [editingCourse, setEditingCourse] = useState<Course | null>(null);
 	const [editingSection, setEditingSection] = useState<Section | null>(null);
 
@@ -74,59 +76,78 @@ function App() {
 		<div className="app">
 			<header className="app-header">
 				<h1>InsightUBC - Course Explorer</h1>
+				{/* Tab Navigation */}
+				<div className="tab-nav">
+					<button 
+						className={`btn ${appMode === "explorer" ? "btn-primary" : "btn-secondary"}`}
+						onClick={() => setAppMode("explorer")}
+					>
+						Course Explorer
+					</button>
+					<button 
+						className={`btn ${appMode === "search" ? "btn-primary" : "btn-secondary"}`}
+						onClick={() => setAppMode("search")}
+					>
+						Advanced Search
+					</button>
+				</div>
 			</header>
 
-			<div className="app-content">
-				<div className="column courses-column">
-					<div className="column-header">
-						<h2>Courses</h2>
-						{courseView === "list" && (
-							<button className="btn btn-primary" onClick={handleCourseAdd}>
-								+ Add New
-							</button>
-						)}
-					</div>
-
-					{courseView === "list" ? (
-						<CourseList
-							selectedCourse={selectedCourse}
-							onSelect={handleCourseSelect}
-							onEdit={handleCourseEdit}
-							onDelete={handleCourseDelete}
-						/>
-					) : (
-						<CourseForm course={editingCourse} onSuccess={handleCourseFormSuccess} onCancel={handleCourseFormCancel} />
-					)}
-				</div>
-
-				<div className="column sections-column">
-					<div className="column-header">
-						<h2>Sections</h2>
-						{selectedCourse && sectionView === "list" && (
-							<button className="btn btn-primary" onClick={handleSectionAdd}>
-								+ Add New
-							</button>
-						)}
-					</div>
-
-					{selectedCourse ? (
-						<>
-							{sectionView === "list" ? (
-								<SectionList courseId={selectedCourse} onEdit={handleSectionEdit} />
-							) : (
-								<SectionForm
-									courseId={selectedCourse}
-									section={editingSection}
-									onSuccess={handleSectionFormSuccess}
-									onCancel={handleSectionFormCancel}
-								/>
+			{appMode === "explorer" ? (
+				<div className="app-content">
+					<div className="column courses-column">
+						<div className="column-header">
+							<h2>Courses</h2>
+							{courseView === "list" && (
+								<button className="btn btn-primary" onClick={handleCourseAdd}>
+									+ Add New
+								</button>
 							)}
-						</>
-					) : (
-						<div className="empty-state">Select a course to view sections</div>
-					)}
+						</div>
+
+						{courseView === "list" ? (
+							<CourseList
+								selectedCourse={selectedCourse}
+								onSelect={handleCourseSelect}
+								onEdit={handleCourseEdit}
+								onDelete={handleCourseDelete}
+							/>
+						) : (
+							<CourseForm course={editingCourse} onSuccess={handleCourseFormSuccess} onCancel={handleCourseFormCancel} />
+						)}
+					</div>
+
+					<div className="column sections-column">
+						<div className="column-header">
+							<h2>Sections</h2>
+							{selectedCourse && sectionView === "list" && (
+								<button className="btn btn-primary" onClick={handleSectionAdd}>
+									+ Add New
+								</button>
+							)}
+						</div>
+
+						{selectedCourse ? (
+							<>
+								{sectionView === "list" ? (
+									<SectionList courseId={selectedCourse} onEdit={handleSectionEdit} />
+								) : (
+									<SectionForm
+										courseId={selectedCourse}
+										section={editingSection}
+										onSuccess={handleSectionFormSuccess}
+										onCancel={handleSectionFormCancel}
+									/>
+								)}
+							</>
+						) : (
+							<div className="empty-state">Select a course to view sections</div>
+						)}
+					</div>
 				</div>
-			</div>
+			) : (
+				<SearchPanel />
+			)}
 		</div>
 	);
 }

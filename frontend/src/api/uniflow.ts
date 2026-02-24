@@ -276,3 +276,37 @@ export async function deleteSection(courseId: string, sectionId: string): Promis
 	});
 	await handleResponse(response);
 }
+
+export enum FilterType {
+	AND = "AND",
+	OR = "OR",
+	NOT = "NOT",
+	LT = "LT",
+	GT = "GT",
+	EQ = "EQ",
+	IS = "IS",
+}
+
+export interface Query {
+	WHERE: any;
+	OPTIONS: {
+		COLUMNS: string[];
+		ORDER?: string;
+	};
+}
+
+export interface SearchPayload {
+	kind: string;
+	query: Query;
+}
+
+export async function executeSearch(payload: SearchPayload): Promise<any[]> {
+	const response = await fetch(`${API_BASE}/search`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	});
+
+	const data = await handleResponse(response);
+	return Array.isArray(data) ? data : [];
+}
