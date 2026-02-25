@@ -27,6 +27,7 @@ const datadir = "./data" as const;
 const API_PREFIX = "/api/v1";
 const MAX_POLL_ATTEMPTS = 50;
 const POLL_DELAY_MS = 25;
+const DATASET_ID_PATTERN = /^upload_[0-9]+$/;
 
 const buildZipBuffer = async (files: Array<{ path: string; contents: string }>): Promise<Buffer> => {
 	const zip = new JSZip();
@@ -147,8 +148,28 @@ describe("REST API v1 datasets endpoints", function () {
 			kind: COURSE_OFFERINGS_KIND,
 			message: DATASET_ACCEPTED_MESSAGE,
 		});
-		expect(res.body.id).to.be.a("string");
+		expect(res.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
 		await waitForTerminalDatasetStatus(app, res.body.id);
+	});
+
+	it("POST /api/v1/datasets should generate unique ids for sequential uploads", async () => {
+		const validArchive = await buildValidCourseOfferingsZip();
+		const firstRes = await request(app)
+			.post(`${API_PREFIX}/datasets`)
+			.field("kind", COURSE_OFFERINGS_KIND)
+			.attach("archive", validArchive, "first.zip");
+		expect(firstRes.status).to.equal(ACCEPTED);
+		expect(firstRes.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
+		await waitForTerminalDatasetStatus(app, firstRes.body.id);
+
+		const secondRes = await request(app)
+			.post(`${API_PREFIX}/datasets`)
+			.field("kind", COURSE_OFFERINGS_KIND)
+			.attach("archive", validArchive, "second.zip");
+		expect(secondRes.status).to.equal(ACCEPTED);
+		expect(secondRes.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
+		expect(firstRes.body.id).to.not.equal(secondRes.body.id);
+		await waitForTerminalDatasetStatus(app, secondRes.body.id);
 	});
 
 	it("GET /api/v1/datasets/{id} for unknown id should return 404", async () => {
