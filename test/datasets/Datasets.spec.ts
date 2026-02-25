@@ -27,6 +27,7 @@ const datadir = "./data" as const;
 const API_PREFIX = "/api/v1";
 const MAX_POLL_ATTEMPTS = 50;
 const POLL_DELAY_MS = 25;
+const DATASET_ID_PATTERN = /^upload_[0-9]+$/;
 
 const buildZipBuffer = async (files: Array<{ path: string; contents: string }>): Promise<Buffer> => {
 	const zip = new JSZip();
@@ -147,7 +148,7 @@ describe("REST API v1 datasets endpoints", function () {
 			kind: COURSE_OFFERINGS_KIND,
 			message: DATASET_ACCEPTED_MESSAGE,
 		});
-		expect(res.body.id).to.be.a("string");
+		expect(res.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
 		await waitForTerminalDatasetStatus(app, res.body.id);
 	});
 

@@ -13,10 +13,12 @@ const DATASET_KIND: DatasetKind = "course_offerings";
 
 type StringMap = Record<string, string>;
 type JsonObject = Record<string, unknown>;
+
 type ApiError = {
 	error: string;
 	message: string;
 	fields?: StringMap;
+	params?: StringMap;
 };
 
 type PaginationParams = {
@@ -38,6 +40,9 @@ export type SectionPayload = {
 	fail: number;
 	audit: number;
 };
+
+export type SearchResultValue = string | number;
+export type SearchResultRecord = Record<string, SearchResultValue>;
 
 function asObject(value: unknown): JsonObject | null {
 	if (typeof value === "object" && value !== null && !Array.isArray(value)) {
@@ -109,6 +114,11 @@ async function handleResponse(response: Response): Promise<unknown> {
 		const fields = toStringMap(payload?.fields);
 		if (fields) {
 			error.fields = fields;
+		}
+
+		const params = toStringMap(payload?.params);
+		if (params) {
+			error.params = params;
 		}
 
 		throw error;
@@ -247,6 +257,27 @@ function buildPaginationQuery(params?: PaginationParams): string {
 	return query.length > 0 ? `?${query}` : "";
 }
 
+function normalizeSearchRecord(value: unknown): SearchResultRecord {
+	const raw = asObject(value) ?? {};
+	const normalized: SearchResultRecord = {};
+
+	for (const [key, recordValue] of Object.entries(raw)) {
+		if (typeof recordValue === "number" && Number.isFinite(recordValue)) {
+			normalized[key] = recordValue;
+			continue;
+		}
+
+		if (typeof recordValue === "string") {
+			normalized[key] = recordValue;
+			continue;
+		}
+
+		normalized[key] = JSON.stringify(recordValue ?? "");
+	}
+
+	return normalized;
+}
+
 export async function getCourses(params?: PaginationParams): Promise<PaginatedList<Course>> {
 	const response = await fetch(`${API_BASE}/courses${buildPaginationQuery(params)}`);
 	const payload = await handleResponse(response);
@@ -340,4 +371,38 @@ export async function getDatasetJob(id: string): Promise<DatasetJob> {
 	const response = await fetch(`${API_BASE}/datasets/${id}`);
 	const payload = await handleResponse(response);
 	return normalizeDatasetJob(payload);
+}
+
+export enum FilterType {
+	AND = "AND",
+	OR = "OR",
+	NOT = "NOT",
+	LT = "LT",
+	GT = "GT",
+	EQ = "EQ",
+	IS = "IS",
+}
+
+export interface SearchQuery {
+	WHERE: Record<string, unknown>;
+	OPTIONS: {
+		COLUMNS: string[];
+		ORDER?: string;
+	};
+}
+
+export interface SearchPayload {
+	kind: "course_offerings";
+	query: SearchQuery;
+}
+
+export async function executeSearch(payload: SearchPayload): Promise<SearchResultRecord[]> {
+	const response = await fetch(`${API_BASE}/search`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	});
+
+	const data = await handleResponse(response);
+	return Array.isArray(data) ? data.map((record) => normalizeSearchRecord(record)) : [];
 }
