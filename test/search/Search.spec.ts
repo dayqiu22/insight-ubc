@@ -4,12 +4,11 @@ import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { Application, createApp } from "../../src/App";
 import { QueryError } from "../../src/helpers/searchConstHelpers";
-import { MISSING, EXPECT_OBJECT } from "../../src/helpers/reqResConstsHelpers";
+import { MISSING, EXPECT_OBJECT, COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const {
 	OK, // 200
 	BAD_REQUEST, // 400
-	// REQUEST_TOO_LONG, // 413
 	UNPROCESSABLE_ENTITY, // 422
 } = StatusCodes;
 
@@ -100,7 +99,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "lee, charlie",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/math333/sections/26w02`).send({
 			avg: 92,
 			pass: 50,
@@ -109,7 +107,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "kim, diana",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/math444/sections/27w01`).send({
 			avg: 78,
 			pass: 40,
@@ -118,7 +115,6 @@ describe("REST API v1 search endpoint", function () {
 			year: 2027,
 			instructor: "garcia, emily",
 		});
-
 		await request(app).put(`${API_PREFIX}/courses/math444/sections/27w02`).send({
 			avg: 82,
 			pass: 30,
@@ -141,7 +137,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -166,7 +162,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -182,7 +178,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -203,7 +199,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -224,7 +220,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -245,7 +241,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -264,7 +260,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -283,7 +279,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -306,7 +302,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -324,7 +320,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -346,7 +342,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
@@ -369,11 +365,48 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", OK);
 		expect(res.body).to.be.an("array").with.lengthOf(0);
+	});
+
+	it("should return correct results in order specified by ORDER key", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["dept", "code", "instructor", "avg"],
+				ORDER: "avg",
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: COURSE_OFFERINGS_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.eql([
+			{ dept: "CPSC", code: "222", instructor: "brown, alice", avg: 75 },
+			{ dept: "MATH", code: "444", instructor: "garcia, emily", avg: 78 },
+			{ dept: "CPSC", code: "222", instructor: "johnson, bob", avg: 80 },
+			{ dept: "MATH", code: "444", instructor: "martinez, frank", avg: 82 },
+			{ dept: "CPSC", code: "111", instructor: "smith, john", avg: 85 },
+			{ dept: "MATH", code: "333", instructor: "lee, charlie", avg: 88 },
+			{ dept: "CPSC", code: "111", instructor: "doe, jane", avg: 90 },
+			{ dept: "MATH", code: "333", instructor: "kim, diana", avg: 92 },
+		]);
+	});
+});
+
+describe("REST API v1 search invalid queries", function () {
+	let app: Application;
+
+	beforeEach(async () => {
+		app = await createApp({ datadir });
+	});
+
+	afterEach(async () => {
+		await fs.rm(datadir, { recursive: true, force: true });
 	});
 
 	it("should respond with BAD_REQUEST and appropriate message for missing WHERE clause", async () => {
@@ -383,7 +416,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -398,7 +431,7 @@ describe("REST API v1 search endpoint", function () {
 			WHERE: {},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -414,7 +447,7 @@ describe("REST API v1 search endpoint", function () {
 			OPTIONS: {},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -428,7 +461,7 @@ describe("REST API v1 search endpoint", function () {
 			OPTIONS: "invalid_options",
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -442,7 +475,7 @@ describe("REST API v1 search endpoint", function () {
 			OPTIONS: [],
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -460,7 +493,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -477,7 +510,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -494,7 +527,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -512,7 +545,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -531,7 +564,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -552,7 +585,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -570,7 +603,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -586,7 +619,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -602,7 +635,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res4 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res4).to.have.property("status", BAD_REQUEST);
@@ -622,7 +655,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -640,7 +673,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -658,7 +691,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -678,7 +711,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -696,7 +729,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -714,7 +747,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -734,7 +767,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -752,7 +785,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -773,7 +806,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -791,7 +824,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res4 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res4).to.have.property("status", BAD_REQUEST);
@@ -809,7 +842,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -830,7 +863,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -846,7 +879,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -864,7 +897,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -880,7 +913,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res2 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res2).to.have.property("status", BAD_REQUEST);
@@ -901,7 +934,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res3 = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res3).to.have.property("status", BAD_REQUEST);
@@ -919,7 +952,7 @@ describe("REST API v1 search endpoint", function () {
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
+			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -954,34 +987,5 @@ describe("REST API v1 search endpoint", function () {
 				query: EXPECT_OBJECT,
 			},
 		});
-	});
-
-	it("should return correct results in order specified by ORDER key", async () => {
-		const query = {
-			WHERE: {},
-			OPTIONS: {
-				COLUMNS: ["dept", "code", "instructor", "avg"],
-				ORDER: "avg",
-			},
-		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
-			kind: "course_offerings",
-			query,
-		});
-		expect(res).to.have.property("status", OK);
-		expect(res.body).to.eql([
-			{ dept: "CPSC", code: "222", instructor: "brown, alice", avg: 75 },
-			{ dept: "MATH", code: "444", instructor: "garcia, emily", avg: 78 },
-			{ dept: "CPSC", code: "222", instructor: "johnson, bob", avg: 80 },
-			{ dept: "MATH", code: "444", instructor: "martinez, frank", avg: 82 },
-			{ dept: "CPSC", code: "111", instructor: "smith, john", avg: 85 },
-			{ dept: "MATH", code: "333", instructor: "lee, charlie", avg: 88 },
-			{ dept: "CPSC", code: "111", instructor: "doe, jane", avg: 90 },
-			{ dept: "MATH", code: "333", instructor: "kim, diana", avg: 92 },
-		]);
-	});
-
-	it("should respond with REQUEST_TOO_LONG for excessively large query", async () => {
-		// TODO
 	});
 });
