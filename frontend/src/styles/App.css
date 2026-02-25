@@ -478,6 +478,32 @@ body {
 	color: #212529;
 }
 
+.recursive-container {
+	padding: 0.75rem;
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.recursive-container select input {
+	padding: 0.5rem;
+	border: 1px solid #ced4da;
+	border-radius: 4px;
+}
+
+.recursive-children {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.empty-what-msg {
+	color: #6c757d;
+	font-size: 0.9rem;
+	font-style: italic;
+}
+
+/* Responsive Design */
 @media (max-width: 1200px) {
 	.app-content,
 	.app-content-search {
