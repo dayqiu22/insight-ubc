@@ -1,34 +1,5 @@
 import { FilterType } from "../api/uniflow";
-
-type FieldType = "string" | "number";
-
-export const AVAILABLE_FIELDS: { key: string; label: string; type: FieldType }[] = [
-	// Course Fields
-	{ key: "dept", label: "Department", type: "string" },
-	{ key: "code", label: "Course Code", type: "string" },
-	{ key: "title", label: "Title", type: "string" },
-	// Section Fields
-	{ key: "instructor", label: "Instructor", type: "string" },
-	{ key: "year", label: "Year", type: "number" },
-	{ key: "avg", label: "Avg Grade", type: "number" },
-	{ key: "pass", label: "Pass Count", type: "number" },
-	{ key: "fail", label: "Fail Count", type: "number" },
-	{ key: "audit", label: "Audit Count", type: "number" },
-];
-
-export const OPERATORS = {
-	string: [{ value: FilterType.IS, label: "Is (IS)" }],
-	number: [
-		{ value: FilterType.EQ, label: "Equal (EQ)" },
-		{ value: FilterType.GT, label: "Greater Than (GT)" },
-		{ value: FilterType.LT, label: "Less Than (LT)" },
-	],
-};
-
-// --- Recursive State Types ---
-export type RuleNode = { type: "rule"; id: string; field: string; operator: FilterType; value: string };
-export type GroupNode = { type: "group"; id: string; logic: FilterType.AND | FilterType.OR | FilterType.NOT; children: TreeNode[] };
-export type TreeNode = GroupNode | RuleNode;
+import { AVAILABLE_FIELDS, OPERATORS, TreeNode } from "../types/searchQuery";
 
 // --- Recursive UI Component ---
 export const FilterNodeUI = ({
@@ -56,7 +27,9 @@ export const FilterNodeUI = ({
 					}}
 				>
 					{AVAILABLE_FIELDS.map((f) => (
-						<option key={f.key} value={f.key}>{f.label}</option>
+						<option key={f.key} value={f.key}>
+							{f.label}
+						</option>
 					))}
 				</select>
 				<select
@@ -64,7 +37,9 @@ export const FilterNodeUI = ({
 					onChange={(e) => updateNode(node.id, { ...node, operator: e.target.value as FilterType })}
 				>
 					{OPERATORS[fieldDef.type].map((o) => (
-						<option key={o.value} value={o.value}>{o.label}</option>
+						<option key={o.value} value={o.value}>
+							{o.label}
+						</option>
 					))}
 				</select>
 				<input
@@ -72,11 +47,13 @@ export const FilterNodeUI = ({
 					step={fieldDef.key === "avg" ? "0.1" : "1"}
 					value={node.value}
 					onChange={(e) => updateNode(node.id, { ...node, value: e.target.value })}
-					placeholder={`Value...`}
+					placeholder={fieldDef.type === "number" ? "Enter number" : "Enter text (wildcards * allowed)"}
 					required
 				/>
 				{!isRoot && (
-					<button type="button" className="btn btn-sm btn-danger" onClick={() => deleteNode(node.id)}>X</button>
+					<button type="button" className="btn btn-sm btn-danger" onClick={() => deleteNode(node.id)}>
+						X
+					</button>
 				)}
 			</div>
 		);
@@ -86,26 +63,68 @@ export const FilterNodeUI = ({
 	const canAddChild = node.logic !== FilterType.NOT || node.children.length === 0;
 
 	return (
-		<div style={{ borderLeft: isRoot ? "none" : "3px solid #667eea", paddingLeft: isRoot ? "0" : "1rem", marginBottom: "1rem" }}>
-			<div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.75rem", alignItems: "center" }}>
+		<div
+			style={{
+				borderLeft: isRoot ? "none" : "3px solid #667eea",
+				paddingLeft: isRoot ? "0" : "1rem",
+				marginBottom: "1rem",
+			}}
+		>
+			<div className="recursive-container">
 				<select
 					value={node.logic}
-					onChange={(e) => updateNode(node.id, { ...node, logic: e.target.value as FilterType.AND | FilterType.OR | FilterType.NOT })}
-					style={{ padding: "0.25rem 0.5rem", fontWeight: "bold", borderRadius: "4px" }}
+					onChange={(e) =>
+						updateNode(node.id, { ...node, logic: e.target.value as FilterType.AND | FilterType.OR | FilterType.NOT })
+					}
+					style={{ fontWeight: "bold" }}
 				>
 					<option value={FilterType.AND}>AND</option>
 					<option value={FilterType.OR}>OR</option>
 					<option value={FilterType.NOT}>NOT</option>
 				</select>
-				
+
 				{canAddChild && (
 					<>
-						<button type="button" className="btn btn-sm btn-secondary" onClick={() => updateNode(node.id, { ...node, children: [...node.children, { type: "rule", id: crypto.randomUUID(), field: "dept", operator: FilterType.IS, value: "" }] })}>+ Rule</button>
-						<button type="button" className="btn btn-sm btn-secondary" onClick={() => updateNode(node.id, { ...node, children: [...node.children, { type: "group", id: crypto.randomUUID(), logic: FilterType.AND, children: [] }] })}>+ Group</button>
+						<button
+							type="button"
+							className="btn btn-sm btn-secondary"
+							onClick={() =>
+								updateNode(node.id, {
+									...node,
+									children: [
+										...node.children,
+										{ type: "rule", id: crypto.randomUUID(), field: "dept", operator: FilterType.IS, value: "" },
+									],
+								})
+							}
+						>
+							+ Rule
+						</button>
+						<button
+							type="button"
+							className="btn btn-sm btn-secondary"
+							onClick={() =>
+								updateNode(node.id, {
+									...node,
+									children: [
+										...node.children,
+										{ type: "group", id: crypto.randomUUID(), logic: FilterType.AND, children: [] },
+									],
+								})
+							}
+						>
+							+ Group
+						</button>
 					</>
 				)}
 				{!isRoot && (
-					<button type="button" className="btn btn-sm btn-danger" onClick={() => deleteNode(node.id)} style={{ marginLeft: "auto" }}>Delete Group</button>
+					<button
+						type="button"
+						className="btn btn-sm btn-danger search-filter-delete"
+						onClick={() => deleteNode(node.id)}
+					>
+						Delete Group
+					</button>
 				)}
 			</div>
 
@@ -124,7 +143,9 @@ export const FilterNodeUI = ({
 						}}
 					/>
 				))}
-				{node.children.length === 0 && <strong className="empty-what-msg">Empty group (Ignored and matches everything)</strong>}
+				{node.children.length === 0 && (
+					<strong className="empty-what-msg">Empty group (Ignored and matches everything)</strong>
+				)}
 			</div>
 		</div>
 	);

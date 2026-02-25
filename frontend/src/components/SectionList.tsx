@@ -57,6 +57,7 @@ export default function SectionList({ courseId, onEdit }: Props) {
 	const [limitValue, setLimitValue] = useState(`${DEFAULT_LIMIT}`);
 	const [startValue, setStartValue] = useState(`${DEFAULT_START}`);
 	const [pagination, setPagination] = useState({ limit: DEFAULT_LIMIT, start: DEFAULT_START });
+	const [range, setRange] = useState("");
 
 	const loadSectionsPage = useCallback(
 		async (limit: number, start: number): Promise<void> => {
@@ -66,6 +67,11 @@ export default function SectionList({ courseId, onEdit }: Props) {
 				const data = await getSections(courseId, { limit, offset: start - 1 });
 				setSections(data.items);
 				setTotal(data.total);
+				if (start === Math.min(start + limit - 1, data.total)) {
+					setRange(`${start}`);
+				} else {
+					setRange(`${start}-${Math.min(start + limit - 1, data.total)}`);
+				}
 			} catch (unknownError) {
 				const apiError = unknownError as ApiError;
 				const paginationMessage = formatPaginationErrors(apiError.params);
@@ -104,6 +110,11 @@ export default function SectionList({ courseId, onEdit }: Props) {
 		setLimitValue(`${parsedLimit}`);
 		setStartValue(`${parsedStart}`);
 		setPagination({ limit: parsedLimit, start: parsedStart });
+		if (pagination.start === Math.min(pagination.start + pagination.limit - 1, total)) {
+			setRange(`${pagination.start}`);
+		} else {
+			setRange(`${pagination.start}-${Math.min(pagination.start + pagination.limit - 1, total)}`);
+		}
 		setRefreshing(false);
 	};
 
@@ -131,7 +142,7 @@ export default function SectionList({ courseId, onEdit }: Props) {
 		return <div className="loading">Loading sections...</div>;
 	}
 
-	const summaryText = `Showing ${sections.length} of ${total} sections (start ${pagination.start})`;
+	const summaryText = `Showing items ${range} of ${total} total sections`;
 
 	if (error) {
 		return (

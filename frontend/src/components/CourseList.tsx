@@ -59,6 +59,7 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 	const [limitValue, setLimitValue] = useState(`${DEFAULT_LIMIT}`);
 	const [startValue, setStartValue] = useState(`${DEFAULT_START}`);
 	const [pagination, setPagination] = useState({ limit: DEFAULT_LIMIT, start: DEFAULT_START });
+	const [range, setRange] = useState("");
 
 	const loadCoursesPage = useCallback(async (limit: number, start: number): Promise<void> => {
 		try {
@@ -67,6 +68,11 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 			const data = await getCourses({ limit, offset: start - 1 });
 			setCourses(data.items);
 			setTotal(data.total);
+			if (start === Math.min(start + limit - 1, data.total)) {
+				setRange(`${start}`);
+			} else {
+				setRange(`${start}-${Math.min(start + limit - 1, data.total)}`);
+			}
 		} catch (unknownError) {
 			const apiError = unknownError as ApiError;
 			const paginationMessage = formatPaginationErrors(apiError.params);
@@ -103,6 +109,11 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 		setLimitValue(`${parsedLimit}`);
 		setStartValue(`${parsedStart}`);
 		setPagination({ limit: parsedLimit, start: parsedStart });
+		if (pagination.start === Math.min(pagination.start + pagination.limit - 1, total)) {
+			setRange(`${pagination.start}`);
+		} else {
+			setRange(`${pagination.start}-${Math.min(pagination.start + pagination.limit - 1, total)}`);
+		}
 		setRefreshing(false);
 	};
 
@@ -131,7 +142,7 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 		return <div className="loading">Loading courses...</div>;
 	}
 
-	const summaryText = `Showing ${courses.length} of ${total} courses (start ${pagination.start})`;
+	const summaryText = `Showing items ${range} of ${total} total courses`;
 
 	if (error) {
 		return (
