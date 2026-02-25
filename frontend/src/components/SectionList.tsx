@@ -1,106 +1,150 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { deleteSection, getSections } from "../api/uniflow";
 import type { Section } from "../types";
-import { getSections, deleteSection } from "../api/uniflow";
 import PaginationSelector from "./PaginationSelector";
+
+type ApiError = {
+	message?: string;
+	params?: Record<string, string>;
+};
 
 interface Props {
 	courseId: string;
 	onEdit: (section: Section) => void;
 }
 
+const DEFAULT_LIMIT = 100;
+const DEFAULT_START = 1;
+const MIN_LIMIT = 1;
+const MAX_LIMIT = 5000;
+const MIN_START = 1;
+
+function parsePositiveInteger(input: string): number | null {
+	if (!/^\d+$/.test(input)) {
+		return null;
+	}
+	const parsed = Number(input);
+	return Number.isInteger(parsed) ? parsed : null;
+}
+
+function formatPaginationErrors(params?: Record<string, string>): string | null {
+	if (!params) {
+		return null;
+	}
+
+	const messages: string[] = [];
+	if (params.limit) {
+		messages.push(`Items per page: ${params.limit}`);
+	}
+	if (params.offset) {
+		messages.push(`Start item: ${params.offset}`);
+	}
+
+	if (messages.length === 0) {
+		return null;
+	}
+
+	return messages.join(" ");
+}
+
 export default function SectionList({ courseId, onEdit }: Props) {
 	const [sections, setSections] = useState<Section[]>([]);
 	const [total, setTotal] = useState(0);
 	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const [limit, setLimit] = useState(100);
-	const [offset, setOffset] = useState(1);
 	const [refreshing, setRefreshing] = useState(false);
-	const [range, setRange] = useState("");
+	const [error, setError] = useState<string | null>(null);
+
+	const [limitValue, setLimitValue] = useState(`${DEFAULT_LIMIT}`);
+	const [startValue, setStartValue] = useState(`${DEFAULT_START}`);
+	const [pagination, setPagination] = useState({ limit: DEFAULT_LIMIT, start: DEFAULT_START });
+
+	const loadSectionsPage = useCallback(
+		async (limit: number, start: number): Promise<void> => {
+			try {
+				setLoading(true);
+				setError(null);
+				const data = await getSections(courseId, { limit, offset: start - 1 });
+				setSections(data.items);
+				setTotal(data.total);
+			} catch (unknownError) {
+				const apiError = unknownError as ApiError;
+				const paginationMessage = formatPaginationErrors(apiError.params);
+				setError(paginationMessage ?? apiError.message ?? "Failed to load sections");
+			} finally {
+				setLoading(false);
+			}
+		},
+		[courseId]
+	);
 
 	useEffect(() => {
-		void loadSections();
-	}, [courseId]);
+		void loadSectionsPage(pagination.limit, pagination.start);
+	}, [loadSectionsPage, pagination.limit, pagination.start]);
 
-	const loadSections = async () => {
-		try {
-			setLoading(true);
-			setError(null);
-			// use 1 indexed pagination for user friendliness, but the API expects 0 indexed
-			const data = await getSections(courseId, { limit, offset: offset - 1 });
-			setSections(data.items);
-			setTotal(data.total);
-			if (offset === Math.min(offset + limit - 1, data.total)) {
-				setRange(`${offset}`);
-			} else {
-				setRange(`${offset}-${Math.min(offset + limit - 1, data.total)}`);
-			}
-		} catch (err: any) {
-			let errorDisplay = "Failed to load sections";
-			if (err.params) {
-				errorDisplay = ""
-				if (err.params.limit) {
-					errorDisplay += `Items per page: ${err.params.limit}\n`;
-				}
-				if (err.params.offset) {
-					const humanizedOffsetError = (err.params.offset).slice(0, -1) + (Number((err.params.offset).slice(-1)) + 1);
-					errorDisplay += `Start at item #: ${humanizedOffsetError}\n`;
-				}
-			} else if (err.message) {
-				errorDisplay = `${err.message}`;
-			}
-			setError(errorDisplay);
-		} finally {
-			setLoading(false);
+	const handleRefreshPagination = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
+		event.preventDefault();
+		setRefreshing(true);
+		setError(null);
+
+		const parsedLimit = parsePositiveInteger(limitValue);
+		const parsedStart = parsePositiveInteger(startValue);
+
+		if (!parsedLimit || parsedLimit < MIN_LIMIT || parsedLimit > MAX_LIMIT) {
+			setError(`Items per page must be an integer between ${MIN_LIMIT} and ${MAX_LIMIT}.`);
+			setRefreshing(false);
+			return;
 		}
+
+		if (!parsedStart || parsedStart < MIN_START) {
+			setError(`Start item must be an integer >= ${MIN_START}.`);
+			setRefreshing(false);
+			return;
+		}
+
+		setLimitValue(`${parsedLimit}`);
+		setStartValue(`${parsedStart}`);
+		setPagination({ limit: parsedLimit, start: parsedStart });
+		setRefreshing(false);
 	};
 
-	const handleDelete = async (section: Section, e: React.MouseEvent) => {
-		e.stopPropagation();
+	const handleDelete = async (section: Section, event: React.MouseEvent): Promise<void> => {
+		event.stopPropagation();
 		if (!confirm(`Delete section ${section.id}?`)) {
 			return;
 		}
 
 		try {
 			await deleteSection(courseId, section.id);
-			await loadSections();
-		} catch (deleteError: any) {
-			alert(`Failed to delete section: ${deleteError.message || "Unknown error"}`);
+			await loadSectionsPage(pagination.limit, pagination.start);
+		} catch (unknownError) {
+			const apiError = unknownError as ApiError;
+			alert(`Failed to delete section: ${apiError.message ?? "Unknown error"}`);
 		}
 	};
 
-	const handleEdit = (section: Section, e: React.MouseEvent) => {
-		e.stopPropagation();
+	const handleEdit = (section: Section, event: React.MouseEvent): void => {
+		event.stopPropagation();
 		onEdit(section);
-	};
-
-	const handleRefreshPagination = (e: React.FormEvent) => {
-		e.preventDefault();
-		setRefreshing(true);
-		void loadSections().finally(() => {
-			setRefreshing(false)
-			if (offset === Math.min(offset + limit - 1, total)) {
-				setRange(`${offset}`);
-			} else {
-				setRange(`${offset}-${Math.min(offset + limit - 1, total)}`);
-			}
-		});
 	};
 
 	if (loading) {
 		return <div className="loading">Loading sections...</div>;
 	}
 
+	const summaryText = `Showing ${sections.length} of ${total} sections (start ${pagination.start})`;
+
 	if (error) {
 		return (
 			<div className="list">
 				<PaginationSelector
-					limit={limit}
-					offset={offset}
+					limitValue={limitValue}
+					startValue={startValue}
 					refreshing={refreshing}
-					onLimitChange={(l) => setLimit(l)}
-					onOffsetChange={(o) => setOffset(o)}
+					onLimitChange={setLimitValue}
+					onStartChange={setStartValue}
 					onSubmit={handleRefreshPagination}
+					limitInputId={`sections-${courseId}-limit`}
+					startInputId={`sections-${courseId}-start`}
 				/>
 				<div className="error">{error}</div>
 			</div>
@@ -111,14 +155,19 @@ export default function SectionList({ courseId, onEdit }: Props) {
 		return (
 			<div className="list">
 				<PaginationSelector
-					limit={limit}
-					offset={offset}
+					limitValue={limitValue}
+					startValue={startValue}
 					refreshing={refreshing}
-					onLimitChange={(l) => setLimit(l)}
-					onOffsetChange={(o) => setOffset(o)}
+					onLimitChange={setLimitValue}
+					onStartChange={setStartValue}
 					onSubmit={handleRefreshPagination}
+					limitInputId={`sections-${courseId}-limit`}
+					startInputId={`sections-${courseId}-start`}
 				/>
-				<div className="empty-state">{total === 0 ? "No sections yet. Add one to get started!" : "No sections found."}</div>
+				<div className="list-summary">{summaryText}</div>
+				<div className="empty-state">
+					{total === 0 ? "No sections yet. Add one to get started!" : "No sections found in this page."}
+				</div>
 			</div>
 		);
 	}
@@ -126,27 +175,25 @@ export default function SectionList({ courseId, onEdit }: Props) {
 	return (
 		<div className="list">
 			<PaginationSelector
-				limit={limit}
-				offset={offset}
+				limitValue={limitValue}
+				startValue={startValue}
 				refreshing={refreshing}
-				onLimitChange={(l) => setLimit(l)}
-				onOffsetChange={(o) => setOffset(o)}
+				onLimitChange={setLimitValue}
+				onStartChange={setStartValue}
 				onSubmit={handleRefreshPagination}
+				limitInputId={`sections-${courseId}-limit`}
+				startInputId={`sections-${courseId}-start`}
 			/>
-
-			<div className="list-summary">
-				Showing items {range} of {total}
-			</div>
-
+			<div className="list-summary">{summaryText}</div>
 			{sections.map((section) => (
 				<div key={section.id} className="card">
 					<div className="card-header">
 						<h3>{section.id}</h3>
 						<div className="card-actions">
-							<button className="btn btn-sm btn-secondary" onClick={(e) => handleEdit(section, e)}>
+							<button className="btn btn-sm btn-secondary" onClick={(event) => handleEdit(section, event)}>
 								Edit
 							</button>
-							<button className="btn btn-sm btn-danger" onClick={(e) => handleDelete(section, e)}>
+							<button className="btn btn-sm btn-danger" onClick={(event) => handleDelete(section, event)}>
 								Delete
 							</button>
 						</div>
