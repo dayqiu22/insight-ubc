@@ -9,22 +9,19 @@ const MAX_ID_GENERATION_ATTEMPTS = 1000;
 let datasetIdSequence = 0;
 
 const createDatasetJobId = async (): Promise<string> => {
-	const now = Date.now().toString();
+	const now = Date.now();
 	const candidates = Array.from({ length: MAX_ID_GENERATION_ATTEMPTS }, (_, index) => {
-		return `upload_${now}${datasetIdSequence + index + 1}`;
+		return `upload_${now}_${datasetIdSequence + index + 1}`;
 	});
-
 	const existingJobs = await Promise.all(
 		candidates.map(async (candidate): Promise<ReturnType<typeof datasetsModel.getDatasetJobById>> => {
 			return datasetsModel.getDatasetJobById(candidate);
 		})
 	);
-
 	const availableIndex = existingJobs.findIndex((job) => !job);
 	if (availableIndex === -1) {
 		throw new Error("Unable to generate unique dataset id");
 	}
-
 	datasetIdSequence += availableIndex + 1;
 	return candidates[availableIndex];
 };

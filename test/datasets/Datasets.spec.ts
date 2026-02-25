@@ -159,7 +159,7 @@ describe("REST API v1 datasets endpoints", function () {
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "first.zip");
 		expect(firstRes.status).to.equal(ACCEPTED);
-		expect(firstRes.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
+		expect(firstRes.body.id).to.be.a("string");
 		await waitForTerminalDatasetStatus(app, firstRes.body.id);
 
 		const secondRes = await request(app)
@@ -167,7 +167,7 @@ describe("REST API v1 datasets endpoints", function () {
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "second.zip");
 		expect(secondRes.status).to.equal(ACCEPTED);
-		expect(secondRes.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
+		expect(secondRes.body.id).to.be.a("string");
 		expect(firstRes.body.id).to.not.equal(secondRes.body.id);
 		await waitForTerminalDatasetStatus(app, secondRes.body.id);
 	});

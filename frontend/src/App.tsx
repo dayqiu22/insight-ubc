@@ -5,12 +5,14 @@ import SearchPanel from "./components/SearchPanel";
 import SectionForm from "./components/SectionForm";
 import SectionList from "./components/SectionList";
 import type { Course, Section } from "./types";
+import BulkUploadPanel from "./components/BulkUploadPanel";
 
 type AppMode = "explorer" | "search";
 type View = "list" | "add" | "edit";
 
 function App() {
 	const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
+	const [courseReloadVersion, setCourseReloadVersion] = useState(0);
 	const [courseView, setCourseView] = useState<View>("list");
 	const [sectionView, setSectionView] = useState<View>("list");
 	const [appMode, setAppMode] = useState<AppMode>("explorer");
@@ -71,6 +73,10 @@ function App() {
 		setEditingSection(null);
 	};
 
+	const handleUploadCompleted = () => {
+		setCourseReloadVersion((version) => version + 1);
+	};
+
 	return (
 		<div className="app">
 			<header className="app-header">
@@ -93,6 +99,8 @@ function App() {
 				</div>
 			</header>
 
+			<BulkUploadPanel onCompleted={handleUploadCompleted} />
+
 			{appMode === "explorer" ? (
 				<div className="app-content">
 					<div className="column courses-column">
@@ -108,6 +116,7 @@ function App() {
 						{courseView === "list" ? (
 							<CourseList
 								selectedCourse={selectedCourse}
+								reloadVersion={courseReloadVersion}
 								onSelect={handleCourseSelect}
 								onEdit={handleCourseEdit}
 								onDelete={handleCourseDelete}

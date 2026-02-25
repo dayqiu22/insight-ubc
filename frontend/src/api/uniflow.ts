@@ -1,6 +1,15 @@
-import type { Course, PaginatedList, Section } from "../types";
+import type {
+	Course,
+	Section,
+	PaginatedList,
+	DatasetAcceptedResponse,
+	DatasetJob,
+	DatasetKind,
+	DatasetStats,
+} from "../types";
 
 const API_BASE = "/api/v1";
+const DATASET_KIND: DatasetKind = "course_offerings";
 
 type StringMap = Record<string, string>;
 type JsonObject = Record<string, unknown>;
@@ -193,6 +202,48 @@ function normalizePaginatedList<T>(payload: unknown, normalizeItem: (item: unkno
 	};
 }
 
+function normalizeDatasetStats(value: unknown): DatasetStats {
+	const raw = asObject(value) ?? {};
+	return {
+		files_total: asNumber(raw.files_total),
+		files_processed: asNumber(raw.files_processed),
+		files_skipped: asNumber(raw.files_skipped),
+		courses_seen: asNumber(raw.courses_seen),
+		courses_added: asNumber(raw.courses_added),
+		courses_modified: asNumber(raw.courses_modified),
+		sections_seen: asNumber(raw.sections_seen),
+		sections_added: asNumber(raw.sections_added),
+		sections_modified: asNumber(raw.sections_modified),
+	};
+}
+
+function normalizeDatasetAcceptedResponse(value: unknown): DatasetAcceptedResponse {
+	const raw = asObject(value) ?? {};
+	const status = asString(raw.status, "processing");
+	const kind = asString(raw.kind, DATASET_KIND);
+
+	return {
+		id: asString(raw.id),
+		status: status === "completed" || status === "failed" ? status : "processing",
+		kind: kind === DATASET_KIND ? DATASET_KIND : DATASET_KIND,
+		message: asString(raw.message),
+	};
+}
+
+function normalizeDatasetJob(value: unknown): DatasetJob {
+	const raw = asObject(value) ?? {};
+	const status = asString(raw.status, "processing");
+	const kind = asString(raw.kind, DATASET_KIND);
+
+	return {
+		id: asString(raw.id),
+		status: status === "completed" || status === "failed" ? status : "processing",
+		kind: kind === DATASET_KIND ? DATASET_KIND : DATASET_KIND,
+		stats: normalizeDatasetStats(raw.stats),
+		message: asString(raw.message),
+	};
+}
+
 function buildPaginationQuery(params?: PaginationParams): string {
 	const searchParams = new URLSearchParams();
 	if (typeof params?.limit === "number") {
@@ -301,6 +352,25 @@ export async function deleteSection(courseId: string, sectionId: string): Promis
 		method: "DELETE",
 	});
 	await handleResponse(response);
+}
+
+export async function uploadDataset(file: File): Promise<DatasetAcceptedResponse> {
+	const formData = new FormData();
+	formData.append("kind", DATASET_KIND);
+	formData.append("archive", file);
+
+	const response = await fetch(`${API_BASE}/datasets`, {
+		method: "POST",
+		body: formData,
+	});
+	const payload = await handleResponse(response);
+	return normalizeDatasetAcceptedResponse(payload);
+}
+
+export async function getDatasetJob(id: string): Promise<DatasetJob> {
+	const response = await fetch(`${API_BASE}/datasets/${id}`);
+	const payload = await handleResponse(response);
+	return normalizeDatasetJob(payload);
 }
 
 export enum FilterType {

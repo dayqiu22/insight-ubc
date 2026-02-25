@@ -10,6 +10,7 @@ type ApiError = {
 
 interface Props {
 	selectedCourse: string | null;
+	reloadVersion: number;
 	onSelect: (courseId: string) => void;
 	onEdit: (course: Course) => void;
 	onDelete: (courseId: string) => void;
@@ -49,7 +50,7 @@ function formatPaginationErrors(params?: Record<string, string>): string | null 
 	return messages.join(" ");
 }
 
-export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete }: Props) {
+export default function CourseList({ selectedCourse, reloadVersion, onSelect, onEdit, onDelete }: Props) {
 	const [courses, setCourses] = useState<Course[]>([]);
 	const [total, setTotal] = useState(0);
 	const [loading, setLoading] = useState(true);
@@ -84,7 +85,7 @@ export default function CourseList({ selectedCourse, onSelect, onEdit, onDelete 
 
 	useEffect(() => {
 		void loadCoursesPage(pagination.limit, pagination.start);
-	}, [loadCoursesPage, pagination.limit, pagination.start]);
+	}, [loadCoursesPage, pagination.limit, pagination.start, reloadVersion]);
 
 	const handleRefreshPagination = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
 		event.preventDefault();
