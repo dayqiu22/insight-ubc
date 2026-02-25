@@ -10,7 +10,7 @@ export const AVAILABLE_FIELDS: { key: string; label: string; type: FieldType }[]
 	// Section Fields
 	{ key: "instructor", label: "Instructor", type: "string" },
 	{ key: "year", label: "Year", type: "number" },
-	{ key: "avg", label: "Average Grade", type: "number" },
+	{ key: "avg", label: "Avg Grade", type: "number" },
 	{ key: "pass", label: "Pass Count", type: "number" },
 	{ key: "fail", label: "Fail Count", type: "number" },
 	{ key: "audit", label: "Audit Count", type: "number" },

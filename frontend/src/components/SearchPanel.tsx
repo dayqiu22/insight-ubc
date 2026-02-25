@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { executeSearch, FilterType, SearchPayload } from "../api/uniflow";
 import { TreeNode, FilterNodeUI, AVAILABLE_FIELDS } from "./RecursiveQueryBuilder";
 
@@ -83,10 +83,19 @@ export default function SearchPanel() {
 		}
 	};
 
-	const headers = results.length > 0 ? Object.keys(results[0]) : [];
+	const headers = useMemo(() => {
+		if (results.length === 0) return [];
+		
+		const allKeys = new Set<string>();
+		results.forEach((row) => {
+			Object.keys(row).forEach((key) => allKeys.add(key));
+		});
+		
+		return Array.from(allKeys);
+	}, [results]);
 
 	return (
-		<div className="app-content" style={{ gridTemplateColumns: "1.2fr 1fr" }}>
+		<div className="app-content" style={{ gridTemplateColumns: "0.8fr 1.2fr" }}>
 			<div className="column courses-column">
 				<div className="column-header"><h2>Query Builder</h2></div>
 
@@ -162,7 +171,6 @@ export default function SearchPanel() {
 							{loading ? "Searching..." : "Execute Search"}
 						</button>
 					</div>
-					{error && <div className="error">{error}</div>}
 				</form>
 			</div>
 
@@ -172,13 +180,16 @@ export default function SearchPanel() {
 					{results.length === 0 && !loading && !error && (
 						<div className="empty-state">Build a query and execute to see results.</div>
 					)}
+					{error && <div className="error">{error}</div>}
 					{loading && <div className="loading">Loading results...</div>}
 					{results.length > 0 && (
 						<table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.9rem" }}>
 							<thead>
 								<tr>
 									{headers.map((h) => (
-										<th key={h} style={{ padding: "0.75rem", borderBottom: "2px solid #e9ecef", color: "#495057", fontWeight: 600 }}>{h}</th>
+										<th key={h} style={{ padding: "0.75rem", borderBottom: "2px solid #e9ecef", color: "#495057", fontWeight: 600 }}>
+											{AVAILABLE_FIELDS.find(f => f.key === h)?.label || h}
+										</th>
 									))}
 								</tr>
 							</thead>
@@ -186,7 +197,7 @@ export default function SearchPanel() {
 								{results.map((row, idx) => (
 									<tr key={idx} style={{ borderBottom: "1px solid #e9ecef" }}>
 										{headers.map((h) => (
-											<td key={`${idx}-${h}`} style={{ padding: "0.75rem", color: "#212529" }}>{row[h]}</td>
+											<td key={`${idx}-${h}`} style={{ padding: "0.75rem", color: "#212529" }}>{row[h] !== undefined ? row[h] : "-"}</td>
 										))}
 									</tr>
 								))}
