@@ -1,32 +1,50 @@
 interface Props {
-	limit: number,
-	offset: number,
-	refreshing: boolean,
-	onLimitChange: (limit: number) => void,
-	onOffsetChange: (offset: number) => void,
-	onSubmit: (e: React.FormEvent) => void,
+	limitValue: string;
+	startValue: string;
+	refreshing: boolean;
+	onLimitChange: (value: string) => void;
+	onStartChange: (value: string) => void;
+	onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+	limitInputId?: string;
+	startInputId?: string;
 }
 
-export default function PaginationSelector({ limit, offset, refreshing, onLimitChange, onOffsetChange, onSubmit }: Props) {
+export default function PaginationSelector({
+	limitValue,
+	startValue,
+	refreshing,
+	onLimitChange,
+	onStartChange,
+	onSubmit,
+	limitInputId = "pagination-limit",
+	startInputId = "pagination-start",
+}: Props) {
 	return (
 		<form className="pagination-container" onSubmit={onSubmit}>
 			<div className="pagination-params">
-				<label htmlFor="limit">Items per page</label>
+				<label htmlFor={limitInputId}>Items per page (1-5000)</label>
 				<input
-					id="limit"
+					id={limitInputId}
 					type="number"
-					value={limit}
-					onChange={(e) => onLimitChange(Number(e.target.value))}
+					min={1}
+					max={5000}
+					step={1}
+					value={limitValue}
+					onChange={(event) => onLimitChange(event.target.value)}
+					disabled={refreshing}
 					required
 				/>
 			</div>
 			<div className="pagination-params">
-				<label htmlFor="offset">Start at item #</label>
+				<label htmlFor={startInputId}>Start item (1-based)</label>
 				<input
-					id="offset"
+					id={startInputId}
 					type="number"
-					value={offset}
-					onChange={(e) => onOffsetChange(Number(e.target.value))}
+					min={1}
+					step={1}
+					value={startValue}
+					onChange={(event) => onStartChange(event.target.value)}
+					disabled={refreshing}
 					required
 				/>
 			</div>
@@ -36,5 +54,5 @@ export default function PaginationSelector({ limit, offset, refreshing, onLimitC
 				</button>
 			</div>
 		</form>
-	)
+	);
 }

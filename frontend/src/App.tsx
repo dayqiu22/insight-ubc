@@ -1,50 +1,49 @@
 import { useState } from "react";
-import type { Course, Section } from "./types";
-import CourseList from "./components/CourseList";
 import CourseForm from "./components/CourseForm";
-import SectionList from "./components/SectionList";
-import SectionForm from "./components/SectionForm";
+import CourseList from "./components/CourseList";
 import SearchPanel from "./components/SearchPanel";
+import SectionForm from "./components/SectionForm";
+import SectionList from "./components/SectionList";
+import type { Course, Section } from "./types";
 
 type AppMode = "explorer" | "search";
 type View = "list" | "add" | "edit";
 
 function App() {
 	const [selectedCourse, setSelectedCourse] = useState<string | null>(null);
-
 	const [courseView, setCourseView] = useState<View>("list");
 	const [sectionView, setSectionView] = useState<View>("list");
 	const [appMode, setAppMode] = useState<AppMode>("explorer");
 	const [editingCourse, setEditingCourse] = useState<Course | null>(null);
 	const [editingSection, setEditingSection] = useState<Section | null>(null);
 
-	const handleCourseSelect = (courseId: string) => {
+	const handleCourseSelect = (courseId: string): void => {
 		setSelectedCourse(courseId);
 		setSectionView("list");
 		setEditingSection(null);
 	};
 
-	const handleCourseAdd = () => {
+	const handleCourseAdd = (): void => {
 		setCourseView("add");
 		setEditingCourse(null);
 	};
 
-	const handleCourseEdit = (course: Course) => {
+	const handleCourseEdit = (course: Course): void => {
 		setCourseView("edit");
 		setEditingCourse(course);
 	};
 
-	const handleCourseFormCancel = () => {
+	const handleCourseFormCancel = (): void => {
 		setCourseView("list");
 		setEditingCourse(null);
 	};
 
-	const handleCourseFormSuccess = () => {
+	const handleCourseFormSuccess = (): void => {
 		setCourseView("list");
 		setEditingCourse(null);
 	};
 
-	const handleCourseDelete = (courseId: string) => {
+	const handleCourseDelete = (courseId: string): void => {
 		if (selectedCourse === courseId) {
 			setSelectedCourse(null);
 			setSectionView("list");
@@ -52,22 +51,22 @@ function App() {
 		}
 	};
 
-	const handleSectionAdd = () => {
+	const handleSectionAdd = (): void => {
 		setSectionView("add");
 		setEditingSection(null);
 	};
 
-	const handleSectionEdit = (section: Section) => {
+	const handleSectionEdit = (section: Section): void => {
 		setSectionView("edit");
 		setEditingSection(section);
 	};
 
-	const handleSectionFormCancel = () => {
+	const handleSectionFormCancel = (): void => {
 		setSectionView("list");
 		setEditingSection(null);
 	};
 
-	const handleSectionFormSuccess = () => {
+	const handleSectionFormSuccess = (): void => {
 		setSectionView("list");
 		setEditingSection(null);
 	};
@@ -76,15 +75,16 @@ function App() {
 		<div className="app">
 			<header className="app-header">
 				<h1>InsightUBC - Course Explorer</h1>
-				{/* Tab Navigation */}
 				<div className="tab-nav">
-					<button 
+					<button
+						type="button"
 						className={`btn ${appMode === "explorer" ? "btn-primary" : "btn-secondary"}`}
 						onClick={() => setAppMode("explorer")}
 					>
 						Course Explorer
 					</button>
-					<button 
+					<button
+						type="button"
 						className={`btn ${appMode === "search" ? "btn-primary" : "btn-secondary"}`}
 						onClick={() => setAppMode("search")}
 					>
@@ -98,11 +98,11 @@ function App() {
 					<div className="column courses-column">
 						<div className="column-header">
 							<h2>Courses</h2>
-							{courseView === "list" && (
-								<button className="btn btn-primary" onClick={handleCourseAdd}>
+							{courseView === "list" ? (
+								<button type="button" className="btn btn-primary" onClick={handleCourseAdd}>
 									+ Add New
 								</button>
-							)}
+							) : null}
 						</div>
 
 						{courseView === "list" ? (
@@ -113,33 +113,35 @@ function App() {
 								onDelete={handleCourseDelete}
 							/>
 						) : (
-							<CourseForm course={editingCourse} onSuccess={handleCourseFormSuccess} onCancel={handleCourseFormCancel} />
+							<CourseForm
+								course={editingCourse}
+								onSuccess={handleCourseFormSuccess}
+								onCancel={handleCourseFormCancel}
+							/>
 						)}
 					</div>
 
 					<div className="column sections-column">
 						<div className="column-header">
 							<h2>Sections</h2>
-							{selectedCourse && sectionView === "list" && (
-								<button className="btn btn-primary" onClick={handleSectionAdd}>
+							{selectedCourse && sectionView === "list" ? (
+								<button type="button" className="btn btn-primary" onClick={handleSectionAdd}>
 									+ Add New
 								</button>
-							)}
+							) : null}
 						</div>
 
 						{selectedCourse ? (
-							<>
-								{sectionView === "list" ? (
-									<SectionList courseId={selectedCourse} onEdit={handleSectionEdit} />
-								) : (
-									<SectionForm
-										courseId={selectedCourse}
-										section={editingSection}
-										onSuccess={handleSectionFormSuccess}
-										onCancel={handleSectionFormCancel}
-									/>
-								)}
-							</>
+							sectionView === "list" ? (
+								<SectionList courseId={selectedCourse} onEdit={handleSectionEdit} />
+							) : (
+								<SectionForm
+									courseId={selectedCourse}
+									section={editingSection}
+									onSuccess={handleSectionFormSuccess}
+									onCancel={handleSectionFormCancel}
+								/>
+							)
 						) : (
 							<div className="empty-state">Select a course to view sections</div>
 						)}
