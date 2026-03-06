@@ -27,7 +27,7 @@ const datadir = "./data" as const;
 const API_PREFIX = "/api/v1";
 const MAX_POLL_ATTEMPTS = 50;
 const POLL_DELAY_MS = 25;
-const DATASET_ID_PATTERN = /^upload_[0-9]+$/;
+const DATASET_ID_PATTERN = /^upload_\d+_\d+$/;
 
 const buildZipBuffer = async (files: Array<{ path: string; contents: string }>): Promise<Buffer> => {
 	const zip = new JSZip();
