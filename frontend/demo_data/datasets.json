@@ -1,0 +1,19 @@
+[
+  {
+    "id": "upload_1772785478250_1",
+    "status": "completed",
+    "kind": "course_offerings",
+    "stats": {
+      "files_total": 462,
+      "files_processed": 461,
+      "files_skipped": 1,
+      "courses_seen": 346,
+      "courses_added": 343,
+      "courses_modified": 3,
+      "sections_seen": 4987,
+      "sections_added": 0,
+      "sections_modified": 0
+    },
+    "message": "Dataset processing complete"
+  }
+]
