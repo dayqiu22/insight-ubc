@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { RawCourse, Courses } from "../models/courses";
+import { Buildings } from "../models/buildings";
 import {
 	validationFailedResponse,
 	notFoundResponse,
@@ -11,16 +12,28 @@ import {
 	COURSE_OFFERINGS_KIND,
 	EXPECT_COURSE_OFFERINGS,
 	EXPECT_NON_EMPTY_FILE,
+	MUST_MATCH_PARENT_BUILDING_IN_PATH,
 } from "../helpers/reqResConstsHelpers";
 import StatusCodes from "http-status-codes";
 
 const courseModel = new Courses();
+const buildingModel = new Buildings();
 
 const courseExists = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	const id: string = req.params.course;
 	const course: RawCourse | null = await courseModel.getCourseById(id);
 	if (!course) {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("course", id));
+		return;
+	}
+	next();
+};
+
+const buildingExists = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+	const id = req.params.building;
+	const building = await buildingModel.getBuildingById(id);
+	if (!building) {
+		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("building", id));
 		return;
 	}
 	next();
@@ -64,6 +77,15 @@ const validateStringField = (value: any, fieldName: string, fields: any): any =>
 		fields[fieldName] = MISSING;
 	} else if (typeof value !== "string") {
 		fields[fieldName] = EXPECT_STRING;
+	}
+	return fields;
+};
+
+const validateNumberField = (value: any, fieldName: string, fields: any): any => {
+	if (value === undefined) {
+		fields[fieldName] = MISSING;
+	} else if (typeof value !== "number" || !Number.isFinite(value)) {
+		fields[fieldName] = EXPECT_NUMBER;
 	}
 	return fields;
 };
@@ -152,6 +174,78 @@ const validateSectionBody = (req: Request, res: Response, next: NextFunction): v
 	next();
 };
 
+const validateBuildingBody = (req: Request, res: Response, next: NextFunction): void => {
+	let fields: any = {};
+	if (!req.body) {
+		fields.name = MISSING;
+		fields.address = MISSING;
+		fields.lat = MISSING;
+		fields.lon = MISSING;
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+
+	const { name, address, lat, lon } = req.body;
+	fields = validateStringField(name, "name", fields);
+	fields = validateStringField(address, "address", fields);
+	fields = validateNumberField(lat, "lat", fields);
+	fields = validateNumberField(lon, "lon", fields);
+
+	if (Object.keys(fields).length > 0) {
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+	next();
+};
+
+const validateRoomBuildingField = (value: any, parentBuilding: string, fields: any): any => {
+	if (value === undefined) {
+		fields.building = MISSING;
+	} else if (typeof value !== "string") {
+		fields.building = EXPECT_STRING;
+	} else if (value !== parentBuilding) {
+		fields.building = MUST_MATCH_PARENT_BUILDING_IN_PATH;
+	}
+	return fields;
+};
+
+const validateSeatsField = (value: any, fields: any): any => {
+	if (value === undefined) {
+		fields.seats = MISSING;
+	} else if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+		fields.seats = `${EXPECT_NUMBER} >= 0`;
+	}
+	return fields;
+};
+
+const validateRoomBody = (req: Request, res: Response, next: NextFunction): void => {
+	let fields: any = {};
+	if (!req.body) {
+		fields.building = MISSING;
+		fields.number = MISSING;
+		fields.type = MISSING;
+		fields.furniture = MISSING;
+		fields.href = MISSING;
+		fields.seats = MISSING;
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+
+	const { building, number, type, furniture, href, seats } = req.body;
+	fields = validateRoomBuildingField(building, req.params.building, fields);
+	fields = validateStringField(number, "number", fields);
+	fields = validateStringField(type, "type", fields);
+	fields = validateStringField(furniture, "furniture", fields);
+	fields = validateStringField(href, "href", fields);
+	fields = validateSeatsField(seats, fields);
+
+	if (Object.keys(fields).length > 0) {
+		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
+		return;
+	}
+	next();
+};
+
 const validateObjectField = (value: any, fieldName: string, fields: any): any => {
 	if (value === undefined) {
 		fields[fieldName] = MISSING;
@@ -210,8 +304,11 @@ const validateDatasetUploadBody = (req: Request, res: Response, next: NextFuncti
 
 export {
 	courseExists,
+	buildingExists,
 	validateCourseBody,
 	validateSectionBody,
+	validateBuildingBody,
+	validateRoomBody,
 	validateSearchBody,
 	validatePaginationParams,
 	validateDatasetUploadBody,

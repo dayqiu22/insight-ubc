@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Section, Sections } from "../models/sections";
 import {
-	API_BASE_URL,
+	API_V1_BASE_URL,
 	COURSES_PREFIX,
 	SECTIONS_PREFIX,
 	notFoundResponse,
@@ -13,10 +13,10 @@ import { StatusCodes } from "http-status-codes";
 const sectionModel = new Sections();
 
 const getSectionLinks = async (courseId: string, sectionId: string): Promise<{ self: string; course: string }> => {
-	const url = `${API_BASE_URL}/${COURSES_PREFIX}/${courseId}/${SECTIONS_PREFIX}/${sectionId}`;
+	const url = `${API_V1_BASE_URL}/${COURSES_PREFIX}/${courseId}/${SECTIONS_PREFIX}/${sectionId}`;
 	return {
 		self: url,
-		course: `${API_BASE_URL}/${COURSES_PREFIX}/${courseId}`,
+		course: `${API_V1_BASE_URL}/${COURSES_PREFIX}/${courseId}`,
 	};
 };
 
