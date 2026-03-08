@@ -8,8 +8,9 @@ const { OK, CREATED, NO_CONTENT, NOT_FOUND, UNPROCESSABLE_ENTITY, BAD_REQUEST } 
 
 const datadir = "./data" as const;
 const API_PREFIX = "/api/v2";
+type SupertestResponse = import("supertest").Response;
 
-const createBuilding = async (app: Application, id: string) => {
+const createBuilding = async (app: Application, id: string): Promise<SupertestResponse> => {
 	return request(app)
 		.put(`${API_PREFIX}/buildings/${id}`)
 		.send({
@@ -32,7 +33,7 @@ const createRoom = async (
 		href: string;
 		seats: number;
 	}> = {}
-) => {
+): Promise<SupertestResponse> => {
 	const defaultNumber = room.split("_")[1] ?? room;
 	return request(app)
 		.put(`${API_PREFIX}/buildings/${building}/rooms/${room}`)
