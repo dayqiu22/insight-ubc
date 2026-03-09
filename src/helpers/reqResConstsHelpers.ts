@@ -1,7 +1,10 @@
-export const API_BASE_URL = "/api/v1";
+export const API_V1_BASE_URL = "/api/v1";
+export const API_V2_BASE_URL = "/api/v2";
 export const COURSES_PREFIX = "courses";
 export const SECTIONS_PREFIX = "sections";
 export const DATASETS_PREFIX = "datasets";
+export const BUILDINGS_PREFIX = "buildings";
+export const ROOMS_PREFIX = "rooms";
 export const COURSE_OFFERINGS_KIND = "course_offerings";
 export const DATASET_ACCEPTED_MESSAGE = "Dataset accepted for processing";
 export const DATASET_PROCESSING_MESSAGE = "Processing in progress";
@@ -16,6 +19,7 @@ export const EXPECT_INTEGER = "expected an integer";
 export const EXPECT_OBJECT = "expected an object";
 export const EXPECT_COURSE_OFFERINGS = "expected to be course_offerings";
 export const EXPECT_NON_EMPTY_FILE = "expected non-empty file";
+export const MUST_MATCH_PARENT_BUILDING_IN_PATH = "must match parent building in path";
 
 export const DEFAULT_LIMIT = 100;
 export const DEFAULT_OFFSET = 0;

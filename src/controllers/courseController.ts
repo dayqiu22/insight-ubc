@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { RawCourse, Courses } from "../models/courses";
 import { Sections } from "../models/sections";
 import {
-	API_BASE_URL,
+	API_V1_BASE_URL,
 	COURSES_PREFIX,
 	notFoundResponse,
 	SECTIONS_PREFIX,
@@ -15,7 +15,7 @@ const courseModel = new Courses();
 const sectionModel = new Sections();
 
 const getCourseLinks = async (courseId: string): Promise<{ self: string; sections: string }> => {
-	const url = `${API_BASE_URL}/${COURSES_PREFIX}/${courseId}`;
+	const url = `${API_V1_BASE_URL}/${COURSES_PREFIX}/${courseId}`;
 	const sections = `${url}/${SECTIONS_PREFIX}`;
 	return {
 		self: url,
