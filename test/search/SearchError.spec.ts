@@ -13,7 +13,7 @@ const {
 
 // Do not change datadir
 const datadir = "./data" as const;
-const API_PREFIX = "/api/v1";
+const API_PREFIX = "/api/v2";
 
 describe("REST API v2 search invalid queries", function () {
 	let app: Application;
@@ -637,7 +637,7 @@ describe("REST API v2 search invalid queries", function () {
 		expect(res.body).to.eql({
 			error: "Validation failed",
 			fields: {
-				kind: "expected to be course_offerings",
+				kind: "expected to be course_offerings or facilities",
 				query: EXPECT_OBJECT,
 			},
 		});

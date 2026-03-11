@@ -11,8 +11,10 @@ import {
 	EXPECT_OBJECT,
 	COURSE_OFFERINGS_KIND,
 	EXPECT_COURSE_OFFERINGS,
+	EXPECT_KIND,
 	EXPECT_NON_EMPTY_FILE,
 	MUST_MATCH_PARENT_BUILDING_IN_PATH,
+	FACILITIES_KIND,
 } from "../helpers/reqResConstsHelpers";
 import StatusCodes from "http-status-codes";
 
@@ -267,8 +269,8 @@ const validateSearchBody = (req: Request, res: Response, next: NextFunction): vo
 	const { kind, query } = req.body;
 	if (kind === undefined) {
 		fields.kind = MISSING;
-	} else if (typeof kind !== "string" || kind !== COURSE_OFFERINGS_KIND) {
-		fields.kind = EXPECT_COURSE_OFFERINGS;
+	} else if (typeof kind !== "string" || (kind !== COURSE_OFFERINGS_KIND && kind !== FACILITIES_KIND)) {
+		fields.kind = EXPECT_KIND;
 	}
 	fields = validateObjectField(query, "query", fields);
 
