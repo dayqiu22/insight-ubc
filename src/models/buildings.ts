@@ -34,7 +34,7 @@ export class Buildings {
 
 	public async getAllBuildings(): Promise<Building[]> {
 		const buildings = await this.loadBuildings();
-		return buildings.sort((a, b) => a.id.localeCompare(b.id));
+		return buildings.sort((a, b) => (a.id <= b.id ? -1 : 1));
 	}
 
 	public async getBuildingById(id: string): Promise<Building | null> {

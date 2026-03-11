@@ -4,7 +4,7 @@ import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { Application, createApp } from "../../src/App";
 import { QueryError } from "../../src/helpers/searchConstHelpers";
-import { MISSING, EXPECT_OBJECT, COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
+import { MISSING, EXPECT_OBJECT, COURSE_OFFERINGS_KIND, FACILITIES_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const {
 	BAD_REQUEST, // 400
@@ -15,7 +15,7 @@ const {
 const datadir = "./data" as const;
 const API_PREFIX = "/api/v1";
 
-describe("REST API v1 search invalid queries", function () {
+describe("REST API v2 search invalid queries", function () {
 	let app: Application;
 
 	beforeEach(async () => {
@@ -154,11 +154,11 @@ describe("REST API v1 search invalid queries", function () {
 		});
 	});
 
-	it("should respond with BAD_REQUEST and appropriate message for unknown key in COLUMNS", async () => {
+	it("should respond with BAD_REQUEST and message for unknown course_offerings key in COLUMNS", async () => {
 		const query = {
 			WHERE: {},
 			OPTIONS: {
-				COLUMNS: ["dept", "code", "unknown_field"],
+				COLUMNS: ["dept", "code", "lon"],
 			},
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
@@ -172,7 +172,7 @@ describe("REST API v1 search invalid queries", function () {
 		});
 	});
 
-	it("should respond with BAD_REQUEST and appropriate message for ORDER key not in COLUMNS", async () => {
+	it("should respond with BAD_REQUEST and message for course_offerings ORDER key not in COLUMNS", async () => {
 		const query = {
 			WHERE: {},
 			OPTIONS: {
@@ -182,6 +182,43 @@ describe("REST API v1 search invalid queries", function () {
 		};
 		const res = await request(app).post(`${API_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.ORDER_KEY_NOT_IN_COLUMNS,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for unknown facilities key in COLUMNS", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "instructor"],
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.UNKNOWN_KEY_IN_COLUMNS,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for facilities ORDER key not in COLUMNS", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: "seats",
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
 			query,
 		});
 		expect(res).to.have.property("status", BAD_REQUEST);
@@ -451,7 +488,7 @@ describe("REST API v1 search invalid queries", function () {
 		});
 	});
 
-	it("should respond with BAD_REQUEST and appropriate message for invalid MCompare forat", async () => {
+	it("should respond with BAD_REQUEST and appropriate message for invalid MCompare format", async () => {
 		let query: any = {
 			WHERE: { GT: { avg: "not_a_number" } },
 			OPTIONS: {

@@ -33,7 +33,7 @@ export class Courses {
 
 	public async getAllCourses(): Promise<RawCourse[]> {
 		const courses = await this.loadCourses();
-		const sortedIdCourses = courses.sort((a, b) => a.id.localeCompare(b.id));
+		const sortedIdCourses = courses.sort((a, b) => (a.id <= b.id ? -1 : 1));
 		return sortedIdCourses;
 	}
 

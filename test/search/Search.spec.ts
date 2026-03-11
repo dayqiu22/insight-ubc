@@ -3,7 +3,7 @@ import { expect } from "chai";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { Application, createApp } from "../../src/App";
-import { COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
+import { COURSE_OFFERINGS_KIND, FACILITIES_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const {
 	OK, // 200
@@ -11,9 +11,9 @@ const {
 
 // Do not change datadir
 const datadir = "./data" as const;
-const API_PREFIX = "/api/v1";
+const API_PREFIX = "/api/v2";
 
-describe("REST API v1 search endpoint", function () {
+describe("REST API v2 course_offerings search endpoint", function () {
 	let app: Application;
 
 	beforeEach(async () => {
@@ -374,5 +374,169 @@ describe("REST API v1 search endpoint", function () {
 			{ dept: "CPSC", code: "111", instructor: "doe, jane", avg: 90 },
 			{ dept: "MATH", code: "333", instructor: "kim, diana", avg: 92 },
 		]);
+	});
+});
+
+describe("REST API v2 facilities search endpoint", function () {
+	let app: Application;
+
+	beforeEach(async () => {
+		app = await createApp({ datadir });
+		await request(app).put(`${API_PREFIX}/buildings/DMP`).send({
+			name: "Hugh Dempster Pavilion",
+			address: "6245 Agronomy Road V6T 1Z4",
+			lat: 49.26125,
+			lon: -123.24807,
+		});
+		await request(app).put(`${API_PREFIX}/buildings/ICICS`).send({
+			name: "ICICS/Computer Science",
+			address: "2366 Main Mall V6T 1Z4",
+			lat: 49.26044,
+			lon: -123.24944,
+		});
+		await request(app).put(`${API_PREFIX}/buildings/DMP/rooms/DMP_101`).send({
+			number: "101",
+			type: "Tiered Large Group",
+			furniture: "Classroom-Fixed Tables/Movable Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/DMP-101",
+			seats: 160,
+		});
+		await request(app).put(`${API_PREFIX}/buildings/DMP/rooms/DMP_310`).send({
+			number: "310",
+			type: "Small Group",
+			furniture: "Classroom-Movable Tables & Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/DMP-310",
+			seats: 60,
+		});
+		await request(app).put(`${API_PREFIX}/buildings/ICICS/rooms/ICICS_104`).send({
+			number: "104",
+			type: "Studio",
+			furniture: "Classroom-Movable Tables & Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/ICICS-104",
+			seats: 40,
+		});
+		await request(app).put(`${API_PREFIX}/buildings/ICICS/rooms/ICICS_202`).send({
+			number: "202",
+			type: "Tiered Large Group",
+			furniture: "Classroom-Fixed Tables/Fixed Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/ICICS-202",
+			seats: 120,
+		});
+	});
+
+	afterEach(async () => {
+		await fs.rm(datadir, { recursive: true, force: true });
+	});
+
+	it("should return all facilities when given an empty WHERE clause", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type", "seats"],
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(4);
+		expect(res.body).to.have.deep.members([
+			{ name: "ICICS/Computer Science", number: "104", type: "Studio", seats: 40 },
+			{ name: "Hugh Dempster Pavilion", number: "310", type: "Small Group", seats: 60 },
+			{ name: "ICICS/Computer Science", number: "202", type: "Tiered Large Group", seats: 120 },
+			{ name: "Hugh Dempster Pavilion", number: "101", type: "Tiered Large Group", seats: 160 },
+		]);
+	});
+
+	it("should return correct results for a simple IS query", async () => {
+		const query = {
+			WHERE: { IS: { type: "Tiered Large Group" } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: "number",
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(2);
+		expect(res.body).to.have.deep.members([
+			{ name: "Hugh Dempster Pavilion", number: "101", type: "Tiered Large Group" },
+			{ name: "ICICS/Computer Science", number: "202", type: "Tiered Large Group" },
+		]);
+	});
+
+	it("should return correct results for a simple GT query", async () => {
+		const query = {
+			WHERE: { GT: { seats: 100 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "seats"],
+				ORDER: "seats",
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(2);
+		expect(res.body).to.have.deep.members([
+			{ name: "ICICS/Computer Science", number: "202", seats: 120 },
+			{ name: "Hugh Dempster Pavilion", number: "101", seats: 160 },
+		]);
+	});
+
+	it("should return correct results for a simple LT query", async () => {
+		const query = {
+			WHERE: { LT: { seats: 100 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "seats"],
+				ORDER: "seats",
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(2);
+		expect(res.body).to.have.deep.members([
+			{ name: "ICICS/Computer Science", number: "104", seats: 40 },
+			{ name: "Hugh Dempster Pavilion", number: "310", seats: 60 },
+		]);
+	});
+
+	it("should return correct results for a simple EQ query", async () => {
+		const query = {
+			WHERE: { EQ: { seats: 60 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "seats"],
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(1);
+		expect(res.body).to.eql([{ name: "Hugh Dempster Pavilion", number: "310", seats: 60 }]);
+	});
+
+	it("should return empty array for a query that matches no facilities", async () => {
+		const query = {
+			WHERE: { EQ: { seats: 9999 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type", "seats"],
+			},
+		};
+		const res = await request(app).post(`${API_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(0);
 	});
 });
