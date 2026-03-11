@@ -6,6 +6,7 @@ export const DATASETS_PREFIX = "datasets";
 export const BUILDINGS_PREFIX = "buildings";
 export const ROOMS_PREFIX = "rooms";
 export const COURSE_OFFERINGS_KIND = "course_offerings";
+export const FACILITIES_KIND = "facilities";
 export const DATASET_ACCEPTED_MESSAGE = "Dataset accepted for processing";
 export const DATASET_PROCESSING_MESSAGE = "Processing in progress";
 export const DATASET_COMPLETE_MESSAGE = "Dataset processing complete";

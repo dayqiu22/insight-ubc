@@ -3,12 +3,13 @@ import { Section, Sections } from "../../models/sections";
 import {
 	CourseSection,
 	COURSE_FIELDS,
-	MFIELDS,
+	CO_MFIELDS,
 	MComparator,
-	SFIELDS,
+	CO_SFIELDS,
 	FilterType,
 	QueryError,
 } from "../../helpers/searchConstHelpers";
+import { getSectionsByMField, getCoursesBySField, getSectionsBySField } from "./getByField";
 
 const courseModel = new Courses();
 const sectionModel = new Sections();
@@ -111,7 +112,7 @@ const evaluateComparison = async (filterType: FilterType, filter: any): Promise<
 	let filterRes: CourseSection[] = [];
 	const mfield = Object.keys(filter)[0];
 	const mvalue = filter[mfield];
-	if (!MFIELDS.includes(mfield) || Object.keys(filter).length !== 1 || typeof mvalue !== "number") {
+	if (!CO_MFIELDS.includes(mfield) || Object.keys(filter).length !== 1 || typeof mvalue !== "number") {
 		if (filterType === FilterType.LT) {
 			throw new Error(QueryError.INVALID_LT_FORMAT);
 		} else if (filterType === FilterType.GT) {
@@ -122,7 +123,8 @@ const evaluateComparison = async (filterType: FilterType, filter: any): Promise<
 	}
 
 	const comparator: MComparator = filterType.toString() as MComparator;
-	const sectionsRes: Section[] = await sectionModel.getSectionsByMField(mfield as keyof Section, mvalue, comparator);
+	const allSections = await sectionModel.getAllSections();
+	const sectionsRes: Section[] = getSectionsByMField(mfield as keyof Section, mvalue, comparator, allSections);
 	filterRes = await Promise.all(
 		sectionsRes.map(async (section): Promise<CourseSection> => {
 			const course: RawCourse | null = await courseModel.getCourseById(section.courseId);
@@ -139,14 +141,15 @@ const evaluateIs = async (filter: any): Promise<CourseSection[]> => {
 	let filterRes: CourseSection[] = [];
 	const sfield = Object.keys(filter)[0];
 	const svalue = filter[sfield];
-	if (!SFIELDS.includes(sfield) || Object.keys(filter).length !== 1 || typeof svalue !== "string") {
+	if (!CO_SFIELDS.includes(sfield) || Object.keys(filter).length !== 1 || typeof svalue !== "string") {
 		throw new Error(QueryError.INVALID_IS_FORMAT);
 	} else if (svalue.includes("*") && !(svalue.startsWith("*") || svalue.endsWith("*"))) {
 		throw new Error(QueryError.INVALID_ASTERISK_PLACEMENT);
 	}
 
 	if (COURSE_FIELDS.includes(sfield)) {
-		const courseRes: RawCourse[] = await courseModel.getCoursesBySField(sfield as keyof RawCourse, svalue);
+		const allCourses = await courseModel.getAllCourses();
+		const courseRes = getCoursesBySField(sfield as keyof RawCourse, svalue, allCourses);
 		const courseSections: CourseSection[][] = await Promise.all(
 			courseRes.map(async (course: RawCourse): Promise<CourseSection[]> => {
 				const sections: Section[] = await sectionModel.getAllSectionsByCourse(course.id);
@@ -158,13 +161,11 @@ const evaluateIs = async (filter: any): Promise<CourseSection[]> => {
 		);
 		filterRes = courseSections.flat();
 	} else {
-		const sectionRes = await sectionModel.getSectionsBySField(sfield as keyof Section, svalue);
+		const allSections = await sectionModel.getAllSections();
+		const sectionRes = getSectionsBySField(sfield as keyof Section, svalue, allSections);
 		filterRes = await Promise.all(
 			sectionRes.map(async (section: Section): Promise<CourseSection> => {
 				const course: RawCourse | null = await courseModel.getCourseById(section.courseId);
-				if (!course) {
-					throw new Error(`Course with id ${section.courseId} not found for section ${section.id}`);
-				}
 				return combineCourseSection(course, section);
 			})
 		);
@@ -199,8 +200,13 @@ const filterCourseSections = async (where: any): Promise<CourseSection[]> => {
 	return result;
 };
 
-const combineCourseSection = (course: RawCourse, section: Section): CourseSection => {
-	const { id: courseId, ...courseNoId } = course;
+const combineCourseSection = (course: RawCourse | null, section: Section): CourseSection => {
+	const { id: courseId, ...courseNoId } = course ?? {
+		id: "",
+		title: "",
+		dept: "",
+		code: "",
+	};
 	const { id: sectionId, courseId: sectionCourseId, ...sectionNoId } = section;
 	return { id: `${courseId}_${sectionId}`, ...courseNoId, ...sectionNoId };
 };
@@ -209,10 +215,9 @@ const projectCourseSections = (result: CourseSection[], columns: string[]): any[
 	const projectedRes = result.map((item) => {
 		const projectedItem: any = {};
 		columns.forEach((col) => {
-			if (!item.hasOwnProperty(col)) {
-				return projectedItem;
+			if (item.hasOwnProperty(col)) {
+				projectedItem[col] = item[col as keyof CourseSection];
 			}
-			projectedItem[col] = item[col as keyof CourseSection];
 		});
 		return projectedItem;
 	});
