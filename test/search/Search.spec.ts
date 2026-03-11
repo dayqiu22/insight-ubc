@@ -14,7 +14,7 @@ const datadir = "./data" as const;
 const API_V1_PREFIX = "/api/v1";
 const API_V2_PREFIX = "/api/v2";
 
-describe("REST API v2 course_offerings search endpoint", function () {
+describe("REST API v1 course_offerings search endpoint", function () {
 	let app: Application;
 
 	beforeEach(async () => {
@@ -116,7 +116,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -141,7 +141,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -157,7 +157,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -178,7 +178,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -199,7 +199,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -220,7 +220,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -239,7 +239,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -258,7 +258,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "year"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -281,7 +281,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -299,7 +299,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -321,7 +321,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "year"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -344,7 +344,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -360,7 +360,7 @@ describe("REST API v2 course_offerings search endpoint", function () {
 				ORDER: "avg",
 			},
 		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
