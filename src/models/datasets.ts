@@ -1,11 +1,12 @@
+import { randomUUID } from "crypto";
 import fs from "fs/promises";
 import path from "path";
-import { COURSE_OFFERINGS_KIND, DATASET_PROCESSING_MESSAGE } from "../helpers/reqResConstsHelpers";
+import { COURSE_OFFERINGS_KIND, DATASET_PROCESSING_MESSAGE, FACILITIES_KIND } from "../helpers/reqResConstsHelpers";
 
 export type DatasetStatus = "processing" | "completed" | "failed";
-export type DatasetKind = typeof COURSE_OFFERINGS_KIND;
+export type DatasetKind = typeof COURSE_OFFERINGS_KIND | typeof FACILITIES_KIND;
 
-export interface DatasetStats {
+export interface CourseOfferingsDatasetStats {
 	files_total: number;
 	files_processed: number;
 	files_skipped: number;
@@ -17,18 +18,37 @@ export interface DatasetStats {
 	sections_modified: number;
 }
 
-export interface DatasetJob {
+export interface FacilitiesDatasetStats {
+	buildings_added: number;
+	buildings_modified: number;
+	rooms_added: number;
+	rooms_modified: number;
+}
+
+export type DatasetStats = CourseOfferingsDatasetStats | FacilitiesDatasetStats;
+
+interface BaseDatasetJob {
 	id: string;
 	status: DatasetStatus;
-	kind: DatasetKind;
-	stats: DatasetStats;
 	message: string;
 }
+
+export interface CourseOfferingsDatasetJob extends BaseDatasetJob {
+	kind: typeof COURSE_OFFERINGS_KIND;
+	stats: CourseOfferingsDatasetStats;
+}
+
+export interface FacilitiesDatasetJob extends BaseDatasetJob {
+	kind: typeof FACILITIES_KIND;
+	stats: FacilitiesDatasetStats;
+}
+
+export type DatasetJob = CourseOfferingsDatasetJob | FacilitiesDatasetJob;
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "datasets.json");
 
-export const zeroDatasetStats = (): DatasetStats => {
+export const zeroCourseOfferingsDatasetStats = (): CourseOfferingsDatasetStats => {
 	return {
 		files_total: 0,
 		files_processed: 0,
@@ -42,17 +62,62 @@ export const zeroDatasetStats = (): DatasetStats => {
 	};
 };
 
-export const createProcessingDatasetJob = (id: string): DatasetJob => {
+export const zeroFacilitiesDatasetStats = (): FacilitiesDatasetStats => {
+	return {
+		buildings_added: 0,
+		buildings_modified: 0,
+		rooms_added: 0,
+		rooms_modified: 0,
+	};
+};
+
+export const zeroDatasetStats = (): CourseOfferingsDatasetStats => {
+	return zeroCourseOfferingsDatasetStats();
+};
+
+export const zeroDatasetStatsForKind = (kind: DatasetKind): DatasetStats => {
+	if (kind === FACILITIES_KIND) {
+		return zeroFacilitiesDatasetStats();
+	}
+	return zeroCourseOfferingsDatasetStats();
+};
+
+export const createProcessingDatasetJob = (id: string, kind: DatasetKind = COURSE_OFFERINGS_KIND): DatasetJob => {
+	if (kind === FACILITIES_KIND) {
+		return {
+			id,
+			status: "processing",
+			kind,
+			stats: zeroFacilitiesDatasetStats(),
+			message: DATASET_PROCESSING_MESSAGE,
+		};
+	}
+
 	return {
 		id,
 		status: "processing",
-		kind: COURSE_OFFERINGS_KIND,
-		stats: zeroDatasetStats(),
+		kind,
+		stats: zeroCourseOfferingsDatasetStats(),
 		message: DATASET_PROCESSING_MESSAGE,
 	};
 };
 
 export class Datasets {
+	private static writeQueue: Promise<void> = Promise.resolve();
+
+	private async withWriteLock<Type>(operation: () => Promise<Type>): Promise<Type> {
+		let result!: Type;
+		const queuedOperation = Datasets.writeQueue.then(async () => {
+			result = await operation();
+		});
+		Datasets.writeQueue = queuedOperation.then(
+			() => undefined,
+			() => undefined
+		);
+		await queuedOperation;
+		return result;
+	}
+
 	private async loadDatasetJobs(): Promise<DatasetJob[]> {
 		try {
 			const data = await fs.readFile(DATA_FILE, "utf-8");
@@ -70,15 +135,17 @@ export class Datasets {
 			await fs.mkdir(dir, { recursive: true });
 		}
 
-		const temporaryFile = `${DATA_FILE}.${process.pid}.${Date.now()}.tmp`;
+		const temporaryFile = `${DATA_FILE}.${process.pid}.${Date.now()}.${randomUUID()}.tmp`;
 		await fs.writeFile(temporaryFile, JSON.stringify(datasetJobs, null, 2));
 		await fs.rename(temporaryFile, DATA_FILE);
 	}
 
 	public async createDatasetJob(datasetJob: DatasetJob): Promise<void> {
-		const datasetJobs = await this.loadDatasetJobs();
-		datasetJobs.push(datasetJob);
-		await this.writeDatasetJobs(datasetJobs);
+		await this.withWriteLock(async () => {
+			const datasetJobs = await this.loadDatasetJobs();
+			datasetJobs.push(datasetJob);
+			await this.writeDatasetJobs(datasetJobs);
+		});
 	}
 
 	public async getDatasetJobById(id: string): Promise<DatasetJob | null> {
@@ -88,13 +155,15 @@ export class Datasets {
 	}
 
 	public async upsertDatasetJob(datasetJob: DatasetJob): Promise<void> {
-		const datasetJobs = await this.loadDatasetJobs();
-		const jobIndex = datasetJobs.findIndex((job) => job.id === datasetJob.id);
-		if (jobIndex === -1) {
-			datasetJobs.push(datasetJob);
-		} else {
-			datasetJobs[jobIndex] = datasetJob;
-		}
-		await this.writeDatasetJobs(datasetJobs);
+		await this.withWriteLock(async () => {
+			const datasetJobs = await this.loadDatasetJobs();
+			const jobIndex = datasetJobs.findIndex((job) => job.id === datasetJob.id);
+			if (jobIndex === -1) {
+				datasetJobs.push(datasetJob);
+			} else {
+				datasetJobs[jobIndex] = datasetJob;
+			}
+			await this.writeDatasetJobs(datasetJobs);
+		});
 	}
 }

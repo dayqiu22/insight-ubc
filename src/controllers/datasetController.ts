@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { datasetAcceptedResponse, DATASET_INVALID_ZIP_MESSAGE, notFoundResponse } from "../helpers/reqResConstsHelpers";
-import { createProcessingDatasetJob, Datasets } from "../models/datasets";
+import { createProcessingDatasetJob, DatasetKind, Datasets } from "../models/datasets";
 import { failDatasetUpload, processDatasetUpload } from "../services/upload/processDatasetUpload";
 
 const datasetsModel = new Datasets();
@@ -27,13 +27,14 @@ const createDatasetJobId = async (): Promise<string> => {
 };
 
 const postDataset = async (req: Request, res: Response): Promise<void> => {
+	const kind = req.body.kind as DatasetKind;
 	const datasetId = await createDatasetJobId();
-	const processingJob = createProcessingDatasetJob(datasetId);
+	const processingJob = createProcessingDatasetJob(datasetId, kind);
 	await datasetsModel.createDatasetJob(processingJob);
-	res.status(StatusCodes.ACCEPTED).json(datasetAcceptedResponse(datasetId));
+	res.status(StatusCodes.ACCEPTED).json(datasetAcceptedResponse(datasetId, kind));
 
 	const archiveBuffer = (req.file as Express.Multer.File).buffer;
-	void processDatasetUpload(datasetId, archiveBuffer).catch(async (): Promise<void> => {
+	void processDatasetUpload(datasetId, kind, archiveBuffer).catch(async (): Promise<void> => {
 		try {
 			await failDatasetUpload(datasetId, DATASET_INVALID_ZIP_MESSAGE);
 		} catch {
