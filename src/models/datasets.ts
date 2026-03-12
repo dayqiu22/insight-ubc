@@ -46,6 +46,7 @@ export type DatasetJob = CourseOfferingsDatasetJob | FacilitiesDatasetJob;
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "datasets.json");
+const MAX_ID_GENERATION_ATTEMPTS = 1000;
 
 export const zeroCourseOfferingsDatasetStats = (): CourseOfferingsDatasetStats => {
 	return {
@@ -104,6 +105,7 @@ export const createProcessingDatasetJob = (id: string, kind: DatasetKind = COURS
 export class Datasets {
 	private static writeQueue: Promise<void> = Promise.resolve();
 	private static temporaryWriteSequence = 0;
+	private static datasetIdSequence = 0;
 
 	private async withWriteLock<Type>(operation: () => Promise<Type>): Promise<Type> {
 		let result!: Type;
@@ -116,6 +118,24 @@ export class Datasets {
 		);
 		await queuedOperation;
 		return result;
+	}
+
+	private async waitForPendingWrites(): Promise<void> {
+		await Datasets.writeQueue;
+	}
+
+	private createDatasetJobId(datasetJobs: DatasetJob[]): string {
+		const existingIds = new Set(datasetJobs.map((job) => job.id));
+		const now = Date.now();
+		for (let index = 0; index < MAX_ID_GENERATION_ATTEMPTS; index += 1) {
+			const candidate = `upload_${now}_${Datasets.datasetIdSequence + index + 1}`;
+			if (!existingIds.has(candidate)) {
+				Datasets.datasetIdSequence += index + 1;
+				return candidate;
+			}
+		}
+
+		throw new Error("Unable to generate unique dataset id");
 	}
 
 	private async loadDatasetJobs(): Promise<DatasetJob[]> {
@@ -149,7 +169,18 @@ export class Datasets {
 		});
 	}
 
+	public async reserveProcessingDatasetJob(kind: DatasetKind): Promise<DatasetJob> {
+		return this.withWriteLock(async () => {
+			const datasetJobs = await this.loadDatasetJobs();
+			const datasetJob = createProcessingDatasetJob(this.createDatasetJobId(datasetJobs), kind);
+			datasetJobs.push(datasetJob);
+			await this.writeDatasetJobs(datasetJobs);
+			return datasetJob;
+		});
+	}
+
 	public async getDatasetJobById(id: string): Promise<DatasetJob | null> {
+		await this.waitForPendingWrites();
 		const datasetJobs = await this.loadDatasetJobs();
 		const datasetJob = datasetJobs.find((job) => job.id === id);
 		return datasetJob ?? null;

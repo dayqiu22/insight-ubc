@@ -35,6 +35,7 @@ const API_V2_PREFIX = "/api/v2";
 const MAX_POLL_ATTEMPTS = 50;
 const POLL_DELAY_MS = 25;
 const DATASET_ID_PATTERN = /^upload_\d+_\d+$/;
+type SupertestResponse = import("supertest").Response;
 
 const buildValidCourseOfferingsZip = async (): Promise<Buffer> => {
 	const zip = new JSZip();
@@ -65,6 +66,17 @@ const sleep = async (durationMs: number): Promise<void> => {
 	await new Promise((resolve) => setTimeout(resolve, durationMs));
 };
 
+const expectAcceptedDatasetResponse = (response: SupertestResponse, kind: string): string => {
+	expect(response.status).to.equal(ACCEPTED);
+	expect(response.body).to.include({
+		status: "processing",
+		kind,
+		message: DATASET_ACCEPTED_MESSAGE,
+	});
+	expect(response.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
+	return response.body.id as string;
+};
+
 const pollDatasetStatus = async (
 	app: Application,
 	apiPrefix: string,
@@ -72,7 +84,13 @@ const pollDatasetStatus = async (
 	attempt: number
 ): Promise<DatasetJob> => {
 	const statusRes = await request(app).get(`${apiPrefix}/datasets/${datasetId}`);
-	expect(statusRes.status).to.equal(OK);
+	if (statusRes.status !== OK) {
+		const statusBody = JSON.stringify(statusRes.body);
+		throw new Error(
+			`Expected dataset '${datasetId}' poll attempt ${attempt + 1} to return ${OK}, ` +
+				`received ${statusRes.status} with body ${statusBody}`
+		);
+	}
 	const datasetJob = statusRes.body as DatasetJob;
 	if (datasetJob.status !== "processing") {
 		return datasetJob;
@@ -157,17 +175,10 @@ describe("REST API v2 datasets endpoints", function () {
 			.post(`${API_V2_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "courses.zip");
-		expect(res.status).to.equal(ACCEPTED);
-		expect(res.body).to.include({
-			status: "processing",
-			kind: COURSE_OFFERINGS_KIND,
-			message: DATASET_ACCEPTED_MESSAGE,
-		});
-		expect(res.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
-
-		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, res.body.id);
+		const datasetId = expectAcceptedDatasetResponse(res, COURSE_OFFERINGS_KIND);
+		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, datasetId);
 		expect(statusJob).to.deep.equal({
-			id: res.body.id,
+			id: datasetId,
 			status: "completed",
 			kind: COURSE_OFFERINGS_KIND,
 			stats: {
@@ -244,14 +255,7 @@ describe("REST API v2 datasets endpoints", function () {
 			.post(`${API_V2_PREFIX}/datasets`)
 			.field("kind", FACILITIES_KIND)
 			.attach("archive", facilitiesArchive, "facilities.zip");
-		expect(postRes.status).to.equal(ACCEPTED);
-		expect(postRes.body).to.include({
-			status: "processing",
-			kind: FACILITIES_KIND,
-			message: DATASET_ACCEPTED_MESSAGE,
-		});
-
-		const datasetId = postRes.body.id as string;
+		const datasetId = expectAcceptedDatasetResponse(postRes, FACILITIES_KIND);
 		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, datasetId);
 		expect(statusJob).to.deep.equal({
 			id: datasetId,
@@ -295,11 +299,10 @@ describe("REST API v2 datasets endpoints", function () {
 			.post(`${API_V2_PREFIX}/datasets`)
 			.field("kind", FACILITIES_KIND)
 			.attach("archive", Buffer.from("not a zip"), "broken.zip");
-		expect(postRes.status).to.equal(ACCEPTED);
-
-		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, postRes.body.id as string);
+		const datasetId = expectAcceptedDatasetResponse(postRes, FACILITIES_KIND);
+		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, datasetId);
 		expect(statusJob).to.deep.equal({
-			id: postRes.body.id,
+			id: datasetId,
 			status: "failed",
 			kind: FACILITIES_KIND,
 			stats: zeroFacilitiesDatasetStats(),
@@ -339,9 +342,10 @@ describe("REST API v2 datasets endpoints", function () {
 			.post(`${API_V2_PREFIX}/datasets`)
 			.field("kind", FACILITIES_KIND)
 			.attach("archive", facilitiesArchive, "facilities.zip");
-		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, postRes.body.id as string);
+		const datasetId = expectAcceptedDatasetResponse(postRes, FACILITIES_KIND);
+		const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, datasetId);
 		expect(statusJob).to.deep.equal({
-			id: postRes.body.id,
+			id: datasetId,
 			status: "completed",
 			kind: FACILITIES_KIND,
 			stats: {
@@ -373,16 +377,18 @@ describe("REST API v2 datasets endpoints", function () {
 			},
 		];
 
-		const failedJobs = await Promise.all(
-			archives.map(async ({ archive, message }) => {
+		const failedJobs = await archives.reduce(
+			async (pendingJobs, { archive, message }) => {
+				const jobs = await pendingJobs;
 				const postRes = await request(app)
 					.post(`${API_V2_PREFIX}/datasets`)
 					.field("kind", FACILITIES_KIND)
 					.attach("archive", archive, "facilities.zip");
-				expect(postRes.status).to.equal(ACCEPTED);
-				const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, postRes.body.id as string);
-				return { datasetId: postRes.body.id as string, message, statusJob };
-			})
+				const datasetId = expectAcceptedDatasetResponse(postRes, FACILITIES_KIND);
+				const statusJob = await waitForTerminalDatasetStatus(app, API_V2_PREFIX, datasetId);
+				return [...jobs, { datasetId, message, statusJob }];
+			},
+			Promise.resolve([] as Array<{ datasetId: string; message: string; statusJob: DatasetJob }>)
 		);
 
 		failedJobs.forEach(({ datasetId, message, statusJob }) => {
@@ -396,16 +402,45 @@ describe("REST API v2 datasets endpoints", function () {
 		});
 	});
 
+	it("POST /api/v2/datasets reserves unique ids for concurrent uploads and each job remains queryable", async () => {
+		const validArchive = await buildValidCourseOfferingsZip();
+		const postResponses = await Promise.all(
+			Array.from({ length: 5 }, async (_, index) => {
+				return request(app)
+					.post(`${API_V2_PREFIX}/datasets`)
+					.field("kind", COURSE_OFFERINGS_KIND)
+					.attach("archive", Buffer.from(validArchive), `concurrent-${index + 1}.zip`);
+			})
+		);
+
+		const datasetIds = postResponses.map((response) => {
+			return expectAcceptedDatasetResponse(response, COURSE_OFFERINGS_KIND);
+		});
+		expect(new Set(datasetIds).size).to.equal(datasetIds.length);
+
+		const jobs = await Promise.all(
+			datasetIds.map(async (datasetId) => waitForTerminalDatasetStatus(app, API_V2_PREFIX, datasetId))
+		);
+		jobs.forEach((job, index) => {
+			expect(job).to.include({
+				id: datasetIds[index],
+				status: "completed",
+				kind: COURSE_OFFERINGS_KIND,
+				message: DATASET_COMPLETE_MESSAGE,
+			});
+		});
+	});
+
 	it("POST /api/v1/datasets remains backward-compatible for course_offerings", async () => {
 		const validArchive = await buildValidCourseOfferingsZip();
 		const postRes = await request(app)
 			.post(`${API_V1_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "courses.zip");
-		expect(postRes.status).to.equal(ACCEPTED);
-		const statusJob = await waitForTerminalDatasetStatus(app, API_V1_PREFIX, postRes.body.id as string);
+		const datasetId = expectAcceptedDatasetResponse(postRes, COURSE_OFFERINGS_KIND);
+		const statusJob = await waitForTerminalDatasetStatus(app, API_V1_PREFIX, datasetId);
 		expect(statusJob).to.deep.equal({
-			id: postRes.body.id,
+			id: datasetId,
 			status: "completed",
 			kind: COURSE_OFFERINGS_KIND,
 			stats: {
