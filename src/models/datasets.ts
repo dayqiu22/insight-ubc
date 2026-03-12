@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { COURSE_OFFERINGS_KIND, DATASET_PROCESSING_MESSAGE, FACILITIES_KIND } from "../helpers/reqResConstsHelpers";
@@ -104,6 +103,7 @@ export const createProcessingDatasetJob = (id: string, kind: DatasetKind = COURS
 
 export class Datasets {
 	private static writeQueue: Promise<void> = Promise.resolve();
+	private static temporaryWriteSequence = 0;
 
 	private async withWriteLock<Type>(operation: () => Promise<Type>): Promise<Type> {
 		let result!: Type;
@@ -135,7 +135,8 @@ export class Datasets {
 			await fs.mkdir(dir, { recursive: true });
 		}
 
-		const temporaryFile = `${DATA_FILE}.${process.pid}.${Date.now()}.${randomUUID()}.tmp`;
+		Datasets.temporaryWriteSequence += 1;
+		const temporaryFile = `${DATA_FILE}.${process.pid}.${Date.now()}.${Datasets.temporaryWriteSequence}.tmp`;
 		await fs.writeFile(temporaryFile, JSON.stringify(datasetJobs, null, 2));
 		await fs.rename(temporaryFile, DATA_FILE);
 	}
