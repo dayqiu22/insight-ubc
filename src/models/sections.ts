@@ -44,7 +44,7 @@ export class Sections {
 	public async getAllSectionsByCourse(courseId: string): Promise<Section[]> {
 		const sections = await this.loadSections();
 		const sectionsInCourse = sections.filter((section) => section.courseId === courseId);
-		const sortedIdSections = sectionsInCourse.sort((a, b) => a.id.localeCompare(b.id));
+		const sortedIdSections = sectionsInCourse.sort((a, b) => (a.id <= b.id ? -1 : 1));
 		return sortedIdSections;
 	}
 
@@ -96,68 +96,5 @@ export class Sections {
 		const sectionsCount = sections.length;
 		const deletedCount = sectionsCount - filteredSections.length;
 		return deletedCount;
-	}
-
-	public async getSectionsByMField(
-		mfield: keyof Section,
-		mvalue: Number,
-		operator: "LT" | "GT" | "EQ"
-	): Promise<Section[]> {
-		const sections = await this.loadSections();
-		if (operator === "LT") {
-			return sections.filter((section) => {
-				if (section[mfield] === undefined) {
-					return false;
-				}
-				return section[mfield] < mvalue;
-			});
-		} else if (operator === "GT") {
-			return sections.filter((section) => {
-				if (section[mfield] === undefined) {
-					return false;
-				}
-				return section[mfield] > mvalue;
-			});
-		} else {
-			return sections.filter((section) => {
-				if (section[mfield] === undefined) {
-					return false;
-				}
-				return section[mfield] === mvalue;
-			});
-		}
-	}
-
-	public async getSectionsBySField(sfield: keyof Section, svalue: string): Promise<Section[]> {
-		const sections = await this.loadSections();
-		if (svalue.startsWith("*") && svalue.endsWith("*")) {
-			const substring = svalue.slice(1, -1);
-			return sections.filter((section) => {
-				if (typeof section[sfield] !== "string") {
-					return false;
-				}
-				return section[sfield].includes(substring);
-			});
-		} else if (svalue.startsWith("*")) {
-			const suffix = svalue.slice(1);
-			return sections.filter((section) => {
-				if (typeof section[sfield] !== "string") {
-					return false;
-				}
-				return section[sfield].endsWith(suffix);
-			});
-		} else if (svalue.endsWith("*")) {
-			const prefix = svalue.slice(0, -1);
-			return sections.filter((section) => {
-				if (typeof section[sfield] !== "string") {
-					return false;
-				}
-				return section[sfield].startsWith(prefix);
-			});
-		} else {
-			return sections.filter((section) => {
-				return section[sfield] === svalue;
-			});
-		}
 	}
 }

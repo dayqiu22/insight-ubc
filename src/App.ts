@@ -46,8 +46,8 @@ export async function createApp(config: AppConfig): Promise<Application> {
 	const searchRouter = require("./routes/searchRoute").default;
 	const datasetRouter = require("./routes/datasetRoute").default;
 	const buildingRouter = require("./routes/buildingRoute").default;
-	app.use(`${API_V1_BASE_URL}`, [courseRouter, searchRouter, datasetRouter]);
-	app.use(`${API_V2_BASE_URL}`, [buildingRouter]);
+	app.use(`${API_V1_BASE_URL}`, [courseRouter, datasetRouter, searchRouter]);
+	app.use(`${API_V2_BASE_URL}`, [buildingRouter, searchRouter]);
 
 	// Basic message to verify REST API is available
 	// You can see the message by going to http://localhost:<port>/api

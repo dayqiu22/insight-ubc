@@ -159,7 +159,7 @@ const getSortedCourseFilePaths = (zip: JSZip): string[] => {
 			return !entry.dir && entry.name.startsWith("courses/");
 		})
 		.map((entry) => entry.name)
-		.sort((left, right) => left.localeCompare(right));
+		.sort((left, right) => (left <= right ? -1 : 1));
 };
 
 const hasCoursesRootDirectory = (zip: JSZip): boolean => {

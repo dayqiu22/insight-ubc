@@ -1,0 +1,595 @@
+import { expect } from "chai";
+import { projectResources, orderResources, filterResources } from "../../src/services/search/evaluateQuery";
+import { CourseSection, QueryError } from "../../src/helpers/searchConstHelpers";
+
+const expectToReject = async (promise: Promise<any>, errorType: any, errorMessage?: string): Promise<void> => {
+	let caught = false;
+	try {
+		await promise;
+	} catch (error: any) {
+		caught = true;
+		expect(error).to.be.instanceOf(errorType);
+		if (errorMessage) {
+			expect(error.message).to.equal(errorMessage);
+		}
+	}
+	if (!caught) {
+		expect.fail("Expected promise to be rejected");
+	}
+};
+
+describe("evaluateQuery methods", () => {
+	const dummyData: CourseSection[] = [
+		{
+			id: "course1_sec1",
+			title: "Math",
+			dept: "math",
+			code: "101",
+			avg: 90,
+			year: 2020,
+			pass: 100,
+			fail: 5,
+			audit: 2,
+			instructor: "Alice",
+		},
+		{
+			id: "course2_sec1",
+			title: "Science",
+			dept: "sci",
+			code: "102",
+			avg: 85,
+			year: 2021,
+			pass: 50,
+			fail: 10,
+			audit: 0,
+			instructor: "Bob",
+		},
+		{
+			id: "course3_sec1",
+			title: "English",
+			dept: "eng",
+			code: "103",
+			avg: 95,
+			year: 2019,
+			pass: 200,
+			fail: 1,
+			audit: 5,
+			instructor: "Charlie",
+		},
+		{
+			id: "course3_sec2",
+			title: "English",
+			dept: "eng",
+			code: "103",
+			avg: 95,
+			year: 2019,
+			pass: 150,
+			fail: 2,
+			audit: 3,
+			instructor: "Alice",
+		},
+	];
+
+	describe("projectCourseSections", () => {
+		it("should project only the requested columns", () => {
+			const columns = ["title", "avg"];
+			const result = projectResources(dummyData, columns);
+			expect(result).to.deep.equal([
+				{ title: "Math", avg: 90 },
+				{ title: "Science", avg: 85 },
+				{ title: "English", avg: 95 },
+				{ title: "English", avg: 95 },
+			]);
+		});
+
+		it("should ignore columns that are not in the object", () => {
+			const columns = ["dept", "nonexistent"];
+			const result = projectResources(dummyData, columns);
+			expect(result).to.deep.equal([{ dept: "math" }, { dept: "sci" }, { dept: "eng" }, { dept: "eng" }]);
+		});
+
+		it("should return empty objects if no valid columns are provided", () => {
+			const columns: string[] = [];
+			const result = projectResources(dummyData, columns);
+			expect(result).to.deep.equal([{}, {}, {}, {}]);
+		});
+	});
+
+	describe("orderCourseSections", () => {
+		it("should order course sections based on a numeric column ascending", () => {
+			const dataToOrder = [...dummyData];
+			const result = orderResources(dataToOrder, "avg");
+			expect(result.map((r) => r.id)).to.deep.equal([
+				"course2_sec1", // 85
+				"course1_sec1", // 90
+				"course3_sec1", // 95
+				"course3_sec2", // 95
+			]);
+		});
+
+		it("should order course sections based on a string column ascending", () => {
+			const dataToOrder = [...dummyData];
+			const result = orderResources(dataToOrder, "dept");
+			expect(result.map((r) => r.id)).to.deep.equal([
+				"course3_sec1", // eng
+				"course3_sec2", // eng
+				"course1_sec1", // math
+				"course2_sec1", // sci
+			]);
+		});
+	});
+
+	describe("filterCourseSections", () => {
+		const filterData: CourseSection[] = [
+			{
+				id: "c1_s1",
+				title: "C1",
+				dept: "dept1",
+				code: "100",
+				instructor: "Instr",
+				year: 2020,
+				avg: 90,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c1_s2",
+				title: "C1",
+				dept: "dept1",
+				code: "100",
+				instructor: "Other",
+				year: 2020,
+				avg: 80,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c1_s3",
+				title: "C1",
+				dept: "dept1",
+				code: "100",
+				instructor: "Inst",
+				year: 2020,
+				avg: 80,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c1_s4",
+				title: "C1",
+				dept: "dept1",
+				code: "100",
+				instructor: "Instr",
+				year: 2020,
+				avg: 100,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c1_s5",
+				title: "C1",
+				dept: "dept1",
+				code: "100",
+				instructor: "Instr",
+				year: 2020,
+				avg: 95,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c1_s6",
+				title: "C1",
+				dept: "dept1",
+				code: "100",
+				instructor: "Instr2",
+				year: 2020,
+				avg: 80,
+				pass: 5,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c2_s1",
+				title: "C2",
+				dept: "dept2",
+				code: "200",
+				instructor: "Instr",
+				year: 2021,
+				avg: 70,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c2_s2",
+				title: "C2",
+				dept: "dept2",
+				code: "200",
+				instructor: "Instr",
+				year: 2021,
+				avg: 85,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c2_s3",
+				title: "C2",
+				dept: "dept2",
+				code: "200",
+				instructor: "Instr",
+				year: 2021,
+				avg: 80,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c2_s4",
+				title: "C2",
+				dept: "dept2",
+				code: "200",
+				instructor: "Instr",
+				year: 2020,
+				avg: 90,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c2_s5",
+				title: "C2",
+				dept: "dept2",
+				code: "200",
+				instructor: "Instr",
+				year: 2020,
+				avg: 95,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c2_s6",
+				title: "C2",
+				dept: "dept2",
+				code: "200",
+				instructor: "Instr2",
+				year: 2020,
+				avg: 85,
+				pass: 15,
+				fail: 5,
+				audit: 0,
+			},
+			{
+				id: "c3_s1",
+				title: "C3",
+				dept: "dept3",
+				code: "300",
+				instructor: "Instr",
+				year: 2021,
+				avg: 85,
+				pass: 9,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c3_s2",
+				title: "C3",
+				dept: "dept3",
+				code: "300",
+				instructor: "Instr",
+				year: 2021,
+				avg: 85,
+				pass: 11,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c3_s3",
+				title: "C3",
+				dept: "dept3",
+				code: "300",
+				instructor: "Instr",
+				year: 2021,
+				avg: 85,
+				pass: 10,
+				fail: 0,
+				audit: 0,
+			},
+			{
+				id: "c3_s4",
+				title: "C3",
+				dept: "dept3",
+				code: "300",
+				instructor: "Instr3",
+				year: 2020,
+				avg: 95,
+				pass: 20,
+				fail: 10,
+				audit: 0,
+			},
+		];
+
+		it("should return all combined course sections when WHERE is empty", async () => {
+			const result = await filterResources({}, filterData);
+			expect(result).to.have.lengthOf(16);
+			expect(result[0].id).to.equal("c1_s1");
+			expect(result[1].id).to.equal("c1_s2");
+			expect(result[2].id).to.equal("c1_s3");
+			expect(result[3].id).to.equal("c1_s4");
+			expect(result[4].id).to.equal("c1_s5");
+			expect(result[5].id).to.equal("c1_s6");
+			expect(result[6].id).to.equal("c2_s1");
+			expect(result[7].id).to.equal("c2_s2");
+			expect(result[8].id).to.equal("c2_s3");
+			expect(result[9].id).to.equal("c2_s4");
+			expect(result[10].id).to.equal("c2_s5");
+			expect(result[11].id).to.equal("c2_s6");
+			expect(result[12].id).to.equal("c3_s1");
+			expect(result[13].id).to.equal("c3_s2");
+			expect(result[14].id).to.equal("c3_s3");
+			expect(result[15].id).to.equal("c3_s4");
+		});
+
+		it("should filter sections based on IS", async () => {
+			let filter = { IS: { instructor: "Instr2" } };
+			let result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(2);
+			expect(result[0].id).to.equal("c1_s6");
+			expect(result[1].id).to.equal("c2_s6");
+
+			// Wildcard exact match tests
+			filter = { IS: { instructor: "*th*" } };
+			result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			const ids = result.map((r: any) => r.id);
+			expect(ids).to.include("c1_s2");
+
+			filter = { IS: { instructor: "O*" } };
+			result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			const prefixIds = result.map((r: any) => r.id);
+			expect(prefixIds).to.include("c1_s2");
+
+			filter = { IS: { instructor: "*3" } };
+			result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			const suffixIds = result.map((r: any) => r.id);
+			expect(suffixIds).to.include("c3_s4");
+		});
+
+		it("should filter sections based on LT", async () => {
+			const filter = { LT: { avg: 75 } };
+			const result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			expect(result[0].id).to.equal("c2_s1");
+		});
+
+		it("should filter sections based on GT", async () => {
+			const filter = { GT: { avg: 96 } };
+			const result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			expect(result[0].id).to.equal("c1_s4");
+		});
+
+		it("should filter sections based on EQ", async () => {
+			const filter = { EQ: { pass: 11 } };
+			const result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			expect(result[0].id).to.equal("c3_s2");
+		});
+
+		it("should filter sections based on AND", async () => {
+			const filter = { AND: [{ IS: { dept: "dept1" } }, { EQ: { pass: 10 } }, { EQ: { avg: 90 } }] };
+			const result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(1);
+			expect(result[0].id).to.equal("c1_s1");
+		});
+
+		it("should filter sections based on OR", async () => {
+			const filter = { OR: [{ EQ: { pass: 9 } }, { EQ: { fail: 10 } }] };
+			const result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(2);
+			const expectedIds = ["c3_s1", "c3_s4"];
+			expect(expectedIds.includes(result[0].id)).to.be.true;
+			expect(expectedIds.includes(result[1].id)).to.be.true;
+		});
+
+		it("should filter sections based on NOT", async () => {
+			const filter = { NOT: { IS: { instructor: "Instr" } } };
+			const result = await filterResources(filter, filterData);
+			expect(result).to.have.lengthOf(5);
+			expect(result[0].id).to.equal("c1_s2");
+			expect(result[1].id).to.equal("c1_s3");
+			expect(result[2].id).to.equal("c1_s6");
+			expect(result[3].id).to.equal("c2_s6");
+			expect(result[4].id).to.equal("c3_s4");
+		});
+	});
+
+	describe("filterCourseSections errors", () => {
+		const emptyData: CourseSection[] = [];
+		it("should throw an error for invalid WHERE filter format", async () => {
+			const filter = { INVALID: { avg: 90 } };
+			await expectToReject(filterResources(filter, emptyData), Error, QueryError.INVALID_WHERE_FORMAT);
+		});
+
+		it("should throw an error for invalid AND array", async () => {
+			await expectToReject(
+				filterResources({ AND: { IS: { dept: "math" } } }, emptyData),
+				Error,
+				QueryError.INVALID_AND_ARRAY
+			);
+			await expectToReject(
+				filterResources(
+					{
+						AND: [],
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_AND_ARRAY
+			);
+			await expectToReject(
+				filterResources({ AND: [{ INVALID: { avg: 90 } }] }, emptyData),
+				Error,
+				QueryError.INVALID_AND_ARRAY
+			);
+		});
+
+		it("should throw an error for invalid OR array", async () => {
+			await expectToReject(
+				filterResources({ OR: { IS: { dept: "math" } } }, emptyData),
+				Error,
+				QueryError.INVALID_OR_ARRAY
+			);
+			await expectToReject(
+				filterResources(
+					{
+						OR: [],
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_OR_ARRAY
+			);
+			await expectToReject(
+				filterResources({ OR: [{ INVALID: { avg: 90 } }] }, emptyData),
+				Error,
+				QueryError.INVALID_OR_ARRAY
+			);
+		});
+
+		it("should throw an error for invalid NOT format", async () => {
+			await expectToReject(filterResources({ NOT: "invalid" }, emptyData), Error, QueryError.INVALID_NOT_FORMAT);
+			await expectToReject(
+				filterResources(
+					{
+						NOT: [],
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_NOT_FORMAT
+			);
+			await expectToReject(
+				filterResources({ NOT: { IS: { dept: "math" }, EQ: { avg: 90 } } }, emptyData),
+				Error,
+				QueryError.INVALID_NOT_FORMAT
+			);
+			await expectToReject(
+				filterResources({ NOT: { INVALID: { avg: 90 } } }, emptyData),
+				Error,
+				QueryError.INVALID_NOT_FORMAT
+			);
+		});
+
+		it("should throw an error for invalid LT format", async () => {
+			await expectToReject(filterResources({ LT: { avg: "90" } }, emptyData), Error, QueryError.INVALID_LT_FORMAT);
+			await expectToReject(
+				filterResources(
+					{
+						LT: { invalidField: 90 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_LT_FORMAT
+			);
+			await expectToReject(
+				filterResources(
+					{
+						LT: { avg: 90, year: 2020 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_LT_FORMAT
+			);
+		});
+
+		it("should throw an error for invalid GT format", async () => {
+			await expectToReject(filterResources({ GT: { avg: "90" } }, emptyData), Error, QueryError.INVALID_GT_FORMAT);
+			await expectToReject(
+				filterResources(
+					{
+						GT: { invalidField: 90 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_GT_FORMAT
+			);
+			await expectToReject(
+				filterResources(
+					{
+						GT: { avg: 90, year: 2020 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_GT_FORMAT
+			);
+		});
+
+		it("should throw an error for invalid EQ format", async () => {
+			await expectToReject(filterResources({ EQ: { avg: "90" } }, emptyData), Error, QueryError.INVALID_EQ_FORMAT);
+			await expectToReject(
+				filterResources(
+					{
+						EQ: { invalidField: 90 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_EQ_FORMAT
+			);
+			await expectToReject(
+				filterResources(
+					{
+						EQ: { avg: 90, year: 2020 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_EQ_FORMAT
+			);
+		});
+
+		it("should throw an error for invalid IS format", async () => {
+			await expectToReject(
+				filterResources(
+					{
+						IS: { dept: 100 },
+					},
+					emptyData
+				),
+				Error,
+				QueryError.INVALID_IS_FORMAT
+			);
+			await expectToReject(
+				filterResources({ IS: { invalidField: "math" } }, emptyData),
+				Error,
+				QueryError.INVALID_IS_FORMAT
+			);
+			await expectToReject(
+				filterResources({ IS: { dept: "math", title: "calculus" } }, emptyData),
+				Error,
+				QueryError.INVALID_IS_FORMAT
+			);
+		});
+
+		it("should throw an error for invalid asterisk placement", async () => {
+			await expectToReject(
+				filterResources({ IS: { dept: "m*th" } }, emptyData),
+				Error,
+				QueryError.INVALID_ASTERISK_PLACEMENT
+			);
+		});
+	});
+});

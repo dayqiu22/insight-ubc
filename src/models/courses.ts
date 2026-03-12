@@ -33,7 +33,7 @@ export class Courses {
 
 	public async getAllCourses(): Promise<RawCourse[]> {
 		const courses = await this.loadCourses();
-		const sortedIdCourses = courses.sort((a, b) => a.id.localeCompare(b.id));
+		const sortedIdCourses = courses.sort((a, b) => (a.id <= b.id ? -1 : 1));
 		return sortedIdCourses;
 	}
 
@@ -71,38 +71,5 @@ export class Courses {
 		courses[index] = updatedCourse;
 		await this.writeCourses(courses);
 		return;
-	}
-
-	public async getCoursesBySField(sfield: keyof RawCourse, svalue: string): Promise<RawCourse[]> {
-		const courses = await this.loadCourses();
-		if (svalue.startsWith("*") && svalue.endsWith("*")) {
-			const substring = svalue.slice(1, -1);
-			return courses.filter((course) => {
-				if (typeof course[sfield] !== "string") {
-					return false;
-				}
-				return course[sfield].includes(substring);
-			});
-		} else if (svalue.startsWith("*")) {
-			const suffix = svalue.slice(1);
-			return courses.filter((course) => {
-				if (typeof course[sfield] !== "string") {
-					return false;
-				}
-				return course[sfield].endsWith(suffix);
-			});
-		} else if (svalue.endsWith("*")) {
-			const prefix = svalue.slice(0, -1);
-			return courses.filter((course) => {
-				if (typeof course[sfield] !== "string") {
-					return false;
-				}
-				return course[sfield].startsWith(prefix);
-			});
-		} else {
-			return courses.filter((course) => {
-				return course[sfield] === svalue;
-			});
-		}
 	}
 }

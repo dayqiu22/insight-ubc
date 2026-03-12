@@ -6,6 +6,7 @@ export const DATASETS_PREFIX = "datasets";
 export const BUILDINGS_PREFIX = "buildings";
 export const ROOMS_PREFIX = "rooms";
 export const COURSE_OFFERINGS_KIND = "course_offerings";
+export const FACILITIES_KIND = "facilities";
 export const DATASET_ACCEPTED_MESSAGE = "Dataset accepted for processing";
 export const DATASET_PROCESSING_MESSAGE = "Processing in progress";
 export const DATASET_COMPLETE_MESSAGE = "Dataset processing complete";
@@ -18,6 +19,7 @@ export const EXPECT_NUMBER = "expected a number";
 export const EXPECT_INTEGER = "expected an integer";
 export const EXPECT_OBJECT = "expected an object";
 export const EXPECT_COURSE_OFFERINGS = "expected to be course_offerings";
+export const EXPECT_KIND = "expected to be course_offerings or facilities";
 export const EXPECT_NON_EMPTY_FILE = "expected non-empty file";
 export const MUST_MATCH_PARENT_BUILDING_IN_PATH = "must match parent building in path";
 

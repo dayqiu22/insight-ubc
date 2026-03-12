@@ -3,7 +3,7 @@ import { expect } from "chai";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { Application, createApp } from "../../src/App";
-import { COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
+import { COURSE_OFFERINGS_KIND, FACILITIES_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const {
 	OK, // 200
@@ -11,34 +11,35 @@ const {
 
 // Do not change datadir
 const datadir = "./data" as const;
-const API_PREFIX = "/api/v1";
+const API_V1_PREFIX = "/api/v1";
+const API_V2_PREFIX = "/api/v2";
 
-describe("REST API v1 search endpoint", function () {
+describe("REST API v1 course_offerings search endpoint", function () {
 	let app: Application;
 
 	beforeEach(async () => {
 		app = await createApp({ datadir });
-		await request(app).put(`${API_PREFIX}/courses/cpsc111`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/cpsc111`).send({
 			title: "Theory of Computation",
 			dept: "CPSC",
 			code: "111",
 		});
-		await request(app).put(`${API_PREFIX}/courses/cpsc222`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/cpsc222`).send({
 			title: "Algorithmic Analysis",
 			dept: "CPSC",
 			code: "222",
 		});
-		await request(app).put(`${API_PREFIX}/courses/math333`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/math333`).send({
 			title: "Theory of Topology",
 			dept: "MATH",
 			code: "333",
 		});
-		await request(app).put(`${API_PREFIX}/courses/math444`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/math444`).send({
 			title: "Linear Analysis",
 			dept: "MATH",
 			code: "444",
 		});
-		await request(app).put(`${API_PREFIX}/courses/cpsc111/sections/25w01`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/cpsc111/sections/25w01`).send({
 			avg: 85,
 			pass: 100,
 			fail: 0,
@@ -46,7 +47,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2025,
 			instructor: "smith, john",
 		});
-		await request(app).put(`${API_PREFIX}/courses/cpsc111/sections/25w02`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/cpsc111/sections/25w02`).send({
 			avg: 90,
 			pass: 80,
 			fail: 10,
@@ -54,7 +55,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2025,
 			instructor: "doe, jane",
 		});
-		await request(app).put(`${API_PREFIX}/courses/cpsc222/sections/26w01`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/cpsc222/sections/26w01`).send({
 			avg: 75,
 			pass: 70,
 			fail: 20,
@@ -62,7 +63,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "brown, alice",
 		});
-		await request(app).put(`${API_PREFIX}/courses/cpsc222/sections/26w02`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/cpsc222/sections/26w02`).send({
 			avg: 80,
 			pass: 90,
 			fail: 5,
@@ -70,7 +71,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "johnson, bob",
 		});
-		await request(app).put(`${API_PREFIX}/courses/math333/sections/26w01`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/math333/sections/26w01`).send({
 			avg: 88,
 			pass: 60,
 			fail: 15,
@@ -78,7 +79,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "lee, charlie",
 		});
-		await request(app).put(`${API_PREFIX}/courses/math333/sections/26w02`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/math333/sections/26w02`).send({
 			avg: 92,
 			pass: 50,
 			fail: 10,
@@ -86,7 +87,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2026,
 			instructor: "kim, diana",
 		});
-		await request(app).put(`${API_PREFIX}/courses/math444/sections/27w01`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/math444/sections/27w01`).send({
 			avg: 78,
 			pass: 40,
 			fail: 30,
@@ -94,7 +95,7 @@ describe("REST API v1 search endpoint", function () {
 			year: 2027,
 			instructor: "garcia, emily",
 		});
-		await request(app).put(`${API_PREFIX}/courses/math444/sections/27w02`).send({
+		await request(app).put(`${API_V1_PREFIX}/courses/math444/sections/27w02`).send({
 			avg: 82,
 			pass: 30,
 			fail: 20,
@@ -115,7 +116,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -140,7 +141,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -156,7 +157,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -177,7 +178,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -198,7 +199,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "instructor"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -219,7 +220,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -238,7 +239,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -257,7 +258,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "year"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -280,7 +281,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -298,7 +299,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -320,7 +321,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "instructor", "year"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -343,7 +344,7 @@ describe("REST API v1 search endpoint", function () {
 				COLUMNS: ["dept", "code", "title", "avg"],
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -359,7 +360,7 @@ describe("REST API v1 search endpoint", function () {
 				ORDER: "avg",
 			},
 		};
-		const res = await request(app).post(`${API_PREFIX}/search`).send({
+		const res = await request(app).post(`${API_V1_PREFIX}/search`).send({
 			kind: COURSE_OFFERINGS_KIND,
 			query,
 		});
@@ -374,5 +375,173 @@ describe("REST API v1 search endpoint", function () {
 			{ dept: "CPSC", code: "111", instructor: "doe, jane", avg: 90 },
 			{ dept: "MATH", code: "333", instructor: "kim, diana", avg: 92 },
 		]);
+	});
+});
+
+describe("REST API v2 facilities search endpoint", function () {
+	let app: Application;
+
+	beforeEach(async () => {
+		app = await createApp({ datadir });
+		await request(app).put(`${API_V2_PREFIX}/buildings/DMP`).send({
+			name: "Hugh Dempster Pavilion",
+			address: "6245 Agronomy Road V6T 1Z4",
+			lat: 49.26125,
+			lon: -123.24807,
+		});
+		await request(app).put(`${API_V2_PREFIX}/buildings/ICICS`).send({
+			name: "ICICS/Computer Science",
+			address: "2366 Main Mall V6T 1Z4",
+			lat: 49.26044,
+			lon: -123.24944,
+		});
+		await request(app).put(`${API_V2_PREFIX}/buildings/DMP/rooms/DMP_101`).send({
+			building: "DMP",
+			number: "101",
+			type: "Tiered Large Group",
+			furniture: "Classroom-Fixed Tables/Movable Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/DMP-101",
+			seats: 160,
+		});
+		await request(app).put(`${API_V2_PREFIX}/buildings/DMP/rooms/DMP_310`).send({
+			building: "DMP",
+			number: "310",
+			type: "Small Group",
+			furniture: "Classroom-Movable Tables & Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/DMP-310",
+			seats: 60,
+		});
+		await request(app).put(`${API_V2_PREFIX}/buildings/ICICS/rooms/ICICS_104`).send({
+			building: "ICICS",
+			number: "104",
+			type: "Studio",
+			furniture: "Classroom-Movable Tables & Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/ICICS-104",
+			seats: 40,
+		});
+		await request(app).put(`${API_V2_PREFIX}/buildings/ICICS/rooms/ICICS_202`).send({
+			building: "ICICS",
+			number: "202",
+			type: "Tiered Large Group",
+			furniture: "Classroom-Fixed Tables/Fixed Chairs",
+			href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/ICICS-202",
+			seats: 120,
+		});
+	});
+
+	afterEach(async () => {
+		await fs.rm(datadir, { recursive: true, force: true });
+	});
+
+	it("should return all facilities when given an empty WHERE clause", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type", "seats"],
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(4);
+		expect(res.body).to.have.deep.members([
+			{ name: "ICICS/Computer Science", number: "104", type: "Studio", seats: 40 },
+			{ name: "Hugh Dempster Pavilion", number: "310", type: "Small Group", seats: 60 },
+			{ name: "ICICS/Computer Science", number: "202", type: "Tiered Large Group", seats: 120 },
+			{ name: "Hugh Dempster Pavilion", number: "101", type: "Tiered Large Group", seats: 160 },
+		]);
+	});
+
+	it("should return correct results for a simple IS query", async () => {
+		const query = {
+			WHERE: { IS: { type: "Tiered Large Group" } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: "number",
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(2);
+		expect(res.body).to.have.deep.members([
+			{ name: "Hugh Dempster Pavilion", number: "101", type: "Tiered Large Group" },
+			{ name: "ICICS/Computer Science", number: "202", type: "Tiered Large Group" },
+		]);
+	});
+
+	it("should return correct results for a simple GT query", async () => {
+		const query = {
+			WHERE: { GT: { seats: 100 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "seats"],
+				ORDER: "seats",
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(2);
+		expect(res.body).to.have.deep.members([
+			{ name: "ICICS/Computer Science", number: "202", seats: 120 },
+			{ name: "Hugh Dempster Pavilion", number: "101", seats: 160 },
+		]);
+	});
+
+	it("should return correct results for a simple LT query", async () => {
+		const query = {
+			WHERE: { LT: { seats: 100 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "seats"],
+				ORDER: "seats",
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(2);
+		expect(res.body).to.have.deep.members([
+			{ name: "ICICS/Computer Science", number: "104", seats: 40 },
+			{ name: "Hugh Dempster Pavilion", number: "310", seats: 60 },
+		]);
+	});
+
+	it("should return correct results for a simple EQ query", async () => {
+		const query = {
+			WHERE: { EQ: { seats: 60 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "seats"],
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(1);
+		expect(res.body).to.eql([{ name: "Hugh Dempster Pavilion", number: "310", seats: 60 }]);
+	});
+
+	it("should return empty array for a query that matches no facilities", async () => {
+		const query = {
+			WHERE: { EQ: { seats: 9999 } },
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type", "seats"],
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", OK);
+		expect(res.body).to.be.an("array").with.lengthOf(0);
 	});
 });
