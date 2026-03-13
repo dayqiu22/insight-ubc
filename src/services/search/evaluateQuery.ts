@@ -6,6 +6,8 @@ import {
 	MComparator,
 	FilterType,
 	QueryError,
+	Order,
+	SortDirection,
 } from "../../helpers/searchConstHelpers";
 import { getFilteredResourcesByMField, getFilteredResourcesBySField } from "./filterByField";
 
@@ -183,4 +185,29 @@ const orderResources = <Type>(result: Type[], order: string): any[] => {
 	return sortedRes;
 };
 
-export { filterResources, projectResources, orderResources };
+const sortResources = <Type>(result: Type[], order: Order): any[] => {
+	const sortedRes = result.sort((a: any, b: any) => {
+		for (const key of order.keys) {
+			const av = a[key];
+			const bv = b[key];
+
+			if (av === bv) {
+				continue;
+			}
+
+			if (typeof av === "number" && typeof bv === "number") {
+				if (av < bv) return order.dir === SortDirection.UP ? -1 : 1;
+				if (av > bv) return order.dir === SortDirection.UP ? 1 : -1;
+			} else {
+				const as = String(av);
+				const bs = String(bv);
+				if (as < bs) return order.dir === SortDirection.UP ? -1 : 1;
+				if (as > bs) return order.dir === SortDirection.UP ? 1 : -1;
+			}
+		}
+		return 0;
+	});
+	return sortedRes;
+};
+
+export { filterResources, projectResources, orderResources, sortResources };

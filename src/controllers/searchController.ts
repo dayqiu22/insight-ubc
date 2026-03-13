@@ -17,8 +17,12 @@ import {
 	SupportedKinds,
 	BUILDING_FIELDS,
 	ROOM_FIELDS,
+	SortDirection,
+	ApplyRule,
+	ApplyToken,
+	ALL_MFIELDS,
 } from "../helpers/searchConstHelpers";
-import { filterResources, projectResources, orderResources } from "../services/search/evaluateQuery";
+import { filterResources, projectResources, orderResources, sortResources } from "../services/search/evaluateQuery";
 import { RawCourse, Courses } from "../models/courses";
 import { Section, Sections } from "../models/sections";
 import { Building, Buildings } from "../models/buildings";
@@ -32,9 +36,11 @@ const roomModel = new Rooms();
 const postSearch = async (req: Request, res: Response): Promise<void> => {
 	const query: Query = req.body.query;
 	const kind: string = req.body.kind;
-	const validationError = validateQuery(query, kind);
-	if (validationError) {
-		res.status(StatusCodes.BAD_REQUEST).json(invalidQueryResponse(validationError));
+	const isV1 = req.originalUrl.includes("/v1");
+	try {
+		validateQuery(query, kind, isV1);
+	} catch (error: any) {
+		res.status(StatusCodes.BAD_REQUEST).json(invalidQueryResponse(error.message));
 		return;
 	}
 	const where = query.WHERE;
@@ -51,8 +57,10 @@ const postSearch = async (req: Request, res: Response): Promise<void> => {
 
 	const order = query.OPTIONS.ORDER;
 	let finalRes: any[] = projectedRes;
-	if (order) {
+	if (typeof order == "string") {
 		finalRes = orderResources(finalRes, order);
+	} else if (typeof order == "object") {
+		finalRes = sortResources(finalRes, order);
 	}
 
 	if (finalRes.length > MAX_RESULT_LIMIT) {
@@ -117,39 +125,119 @@ const combineFacilities = (building: Building | null, room: Room): Facilities =>
 	return { id: `${buildingId}_${roomId}`, ...buildingNoId, ...roomNoId };
 };
 
-const validateQuery = (query: Query, kind: string): string | undefined => {
+const validateQuery = (query: Query, kind: string, isV1: boolean): void => {
 	const where = query.WHERE;
-	if (!where) {
-		return QueryError.MISSING_WHERE;
-	} else if (Object.keys(where).length > 1 || typeof where !== "object" || Array.isArray(where)) {
-		return QueryError.INVALID_WHERE_FORMAT;
-	}
+	validateWhere(where);
 	const options = query.OPTIONS;
+	validateOptions(options, kind, isV1);
+	if (query.TRANSFORMATIONS) {
+		validatTransformations(query.TRANSFORMATIONS, options.COLUMNS, kind);
+	}
+};
+
+const validateWhere = (where: any): void => {
+	if (!where) {
+		throw new Error(QueryError.MISSING_WHERE);
+	} else if (Object.keys(where).length > 1 || typeof where !== "object" || Array.isArray(where)) {
+		throw new Error(QueryError.INVALID_WHERE_FORMAT);
+	}
+};
+
+const validateOptions = (options: any, kind: string, isV1: boolean): void => {
 	if (!options) {
-		return QueryError.MISSING_OPTIONS;
+		throw new Error(QueryError.MISSING_OPTIONS);
 	} else if (Object.keys(options).length === 0 || typeof options !== "object" || Array.isArray(options)) {
-		return QueryError.INVALID_OPTIONS_FORMAT;
+		throw new Error(QueryError.INVALID_OPTIONS_FORMAT);
 	}
 	const columns = options.COLUMNS;
+	validateOptionsColumns(columns, kind, isV1);
+	const order = options.ORDER;
+	validateOptionsOrder(order, columns, isV1);
+};
+
+const validateOptionsColumns = (columns: any, kind: string, isV1: boolean): void => {
 	if (!columns || !Array.isArray(columns) || columns.length === 0) {
-		return QueryError.MISSING_COLUMNS;
+		throw new Error(QueryError.MISSING_COLUMNS);
 	} else if (
 		kind === COURSE_OFFERINGS_KIND &&
-		!columns.every((col) => COURSE_FIELDS.includes(col) || SECTION_FIELDS.includes(col))
+		!columns.every((col: string) => COURSE_FIELDS.includes(col) || SECTION_FIELDS.includes(col))
 	) {
-		return QueryError.UNKNOWN_KEY_IN_COLUMNS;
+		if (!isV1 && columns.some((col: string) => BUILDING_FIELDS.includes(col) || ROOM_FIELDS.includes(col))) {
+			throw new Error(QueryError.CANNOT_MIX_FIELDS);
+		} else {
+			throw new Error(QueryError.UNKNOWN_KEY_IN_COLUMNS);
+		}
 	} else if (
 		kind === FACILITIES_KIND &&
-		!columns.every((col) => BUILDING_FIELDS.includes(col) || ROOM_FIELDS.includes(col))
+		!columns.every((col: string) => BUILDING_FIELDS.includes(col) || ROOM_FIELDS.includes(col))
 	) {
-		return QueryError.UNKNOWN_KEY_IN_COLUMNS;
-	}
-	const order = options.ORDER;
-	if (order) {
-		if (!columns.includes(order)) {
-			return QueryError.ORDER_KEY_NOT_IN_COLUMNS;
+		if (columns.some((col: string) => COURSE_FIELDS.includes(col) || SECTION_FIELDS.includes(col))) {
+			throw new Error(QueryError.CANNOT_MIX_FIELDS);
+		} else {
+			throw new Error(QueryError.UNKNOWN_KEY_IN_COLUMNS);
 		}
 	}
 };
+
+const validateOptionsOrder = (order: any, columns: string[], isV1: boolean): void => {
+	if (order) {
+		if (isV1) {
+			if (typeof order === "string") {
+				if (!columns.includes(order)) {
+					throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
+				}
+			} else {
+				throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
+			}
+		} else {
+			if (typeof order === "object") {
+				if (!(order.dir in SortDirection)) {
+					throw new Error(QueryError.INVALID_SORT_DIRECTION);
+				} else if (order.keys.length > 1 && !order.keys.every((key: string) => columns.includes(key))) {
+					throw new Error(QueryError.ALL_ORDER_KEYS_IN_COLUMNS);
+				} else if (order.keys.length < 1 || !columns.includes(order.keys[0])) {
+					throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
+				}
+			} else {
+				throw new Error(QueryError.INVALID_SORT_DIRECTION);
+			}
+		}
+	}
+};
+
+const validatTransformations = (transformations: any, columns: string[], kind: string): void => {
+	const group = transformations.GROUP;
+	const apply = transformations.APPLY;
+	if (!group) throw new Error(QueryError.MISSING_GROUP_IN_TRANSFORMATIONS);
+	if (!apply) throw new Error(QueryError.MISSING_APPLY_IN_TRANSFORMATIONS);
+	if (!Array.isArray(group) || group.length === 0) throw new Error(QueryError.INVALID_GROUP_ARRAY);
+	if (!Array.isArray(apply)) throw new Error(QueryError.INVALID_APPLY_ARRAY);
+	const applyIncludedKeys = validateApply(apply, columns, kind);
+	const allTransformColumns = [...group, ...applyIncludedKeys];
+	if (!columns.every((col: string) => allTransformColumns.includes(col))) {
+		throw new Error(QueryError.COLUMNS_NOT_IN_GROUP_OR_APPLY);
+	}
+};
+
+const validateApply = (apply: ApplyRule[], columns: string[], kind: string): string[] => {
+	let existingApplyKeys: string[] = [];
+	let includedKeys: string[] = [];
+	apply.forEach((rule) => {
+		const applyKey = Object.keys(rule)[0];
+		if (existingApplyKeys.includes(applyKey)) throw new Error(QueryError.DUPLICATE_APPLYKEY);
+		existingApplyKeys.push(applyKey);
+		if (applyKey.includes("_") || applyKey === "") throw new Error(QueryError.INVALID_APPLYKEY);
+		const applyOp = rule[applyKey] as any;
+		const applyToken: ApplyToken = Object.keys(applyOp)[0] as ApplyToken;
+		const key = applyOp[applyToken];
+		includedKeys.push(key);
+		if (!(applyToken in ApplyToken)) throw new Error(QueryError.INVALID_APPLYTOKEN);
+		if (!columns.includes(key)) throw new Error(QueryError.INVALID_APPLY_RULE);
+		if (applyToken !== ApplyToken.COUNT && !ALL_MFIELDS.includes(key)) {
+			throw new Error(QueryError.INVALID_APPLY_TARGET);
+		}
+	});
+	return includedKeys;
+}
 
 export { postSearch };

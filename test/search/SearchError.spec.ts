@@ -623,7 +623,7 @@ describe("REST API v2 search invalid queries", function () {
 		const query = {
 			WHERE: {},
 			OPTIONS: {
-				COLUMNS: ["name", "number", "instructor"],
+				COLUMNS: ["name", "number", "unknown"],
 			},
 		};
 		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
@@ -637,12 +637,106 @@ describe("REST API v2 search invalid queries", function () {
 		});
 	});
 
-	it("should respond with BAD_REQUEST and message for facilities ORDER key not in COLUMNS", async () => {
+	it("should respond with BAD_REQUEST for mixing course_offerings and facilities fields in one query", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "instructor"],
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.CANNOT_MIX_FIELDS,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for missing sort direction", async () => {
 		const query = {
 			WHERE: {},
 			OPTIONS: {
 				COLUMNS: ["name", "number", "type"],
-				ORDER: "seats",
+				ORDER: {},
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.INVALID_SORT_DIRECTION,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for invalid sort direction value", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: { dir: "SIDEWAYS", keys: ["number"] },
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.INVALID_SORT_DIRECTION,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for all order keys not in columns", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: { dir: "UP", keys: ["name", "address"] },
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.ALL_ORDER_KEYS_IN_COLUMNS,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for order key not in columns with single key", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: { dir: "DOWN", keys: ["address"] },
+			},
+		};
+		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+			kind: FACILITIES_KIND,
+			query,
+		});
+		expect(res).to.have.property("status", BAD_REQUEST);
+		expect(res.body).to.eql({
+			error: "Invalid query",
+			message: QueryError.ORDER_KEY_NOT_IN_COLUMNS,
+		});
+	});
+
+	it("should respond with BAD_REQUEST and message for empty keys array", async () => {
+		const query = {
+			WHERE: {},
+			OPTIONS: {
+				COLUMNS: ["name", "number", "type"],
+				ORDER: { dir: "UP", keys: [] },
 			},
 		};
 		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
