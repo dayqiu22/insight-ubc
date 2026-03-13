@@ -25,14 +25,20 @@ export type MComparator = "LT" | "GT" | "EQ";
 
 export interface Query {
 	WHERE: any;
-	OPTIONS: {
-		COLUMNS: string[];
-		ORDER?: Order | string;
-	};
-	TRANSFORMATIONS?: {
-		GROUP: string[];
-		APPLY: ApplyRule[];
-	};
+	OPTIONS: Options;
+	TRANSFORMATIONS?: Transformations;
+}
+
+export interface Options {
+	COLUMNS: string[];
+	ORDER?: Order;
+}
+
+export type Order = Sort | string;
+
+export interface Transformations {
+	GROUP: string[];
+	APPLY: ApplyRule[];
 }
 
 export interface ApplyRule {
@@ -52,7 +58,7 @@ export enum SortDirection {
 	DOWN = "DOWN",
 }
 
-export interface Order {
+export interface Sort {
 	dir: SortDirection;
 	keys: string[];
 }

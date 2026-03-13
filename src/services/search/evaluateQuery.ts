@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import {
 	CO_MFIELDS,
 	CO_SFIELDS,
@@ -6,8 +7,10 @@ import {
 	MComparator,
 	FilterType,
 	QueryError,
-	Order,
+	Sort,
 	SortDirection,
+	Transformations,
+	ApplyToken,
 } from "../../helpers/searchConstHelpers";
 import { getFilteredResourcesByMField, getFilteredResourcesBySField } from "./filterByField";
 
@@ -147,7 +150,7 @@ const filterResources = async <Type>(where: any, allResources: Type[]): Promise<
 };
 
 const projectResources = <Type>(result: Type[], columns: string[]): any[] => {
-	const projectedRes = result.map((item) => {
+	const projectedRes = result.map((item: Type) => {
 		const projectedItem: any = {};
 		columns.forEach((col) => {
 			if (Object.prototype.hasOwnProperty.call(item, col)) {
@@ -185,7 +188,7 @@ const orderResources = <Type>(result: Type[], order: string): any[] => {
 	return sortedRes;
 };
 
-const sortResources = <Type>(result: Type[], order: Order): any[] => {
+const sortResources = <Type>(result: Type[], order: Sort): any[] => {
 	const sortedRes = result.sort((a: any, b: any) => {
 		for (const key of order.keys) {
 			const av = a[key];
@@ -210,4 +213,63 @@ const sortResources = <Type>(result: Type[], order: Order): any[] => {
 	return sortedRes;
 };
 
-export { filterResources, projectResources, orderResources, sortResources };
+const applyTransformations = <Type>(result: Type[], transformations: Transformations): any[] => {
+	const sortedResult = sortResources(result, { dir: SortDirection.UP, keys: transformations.GROUP });
+	const groupedResults = new Map<string, Type[]>();
+	for (const item of sortedResult) {
+		const key = transformations.GROUP.map((col: string) => item[col as keyof Type]).join(",");
+		if (!groupedResults.has(key)) {
+			groupedResults.set(key, []);
+		}
+		groupedResults.get(key)!.push(item);
+	}
+	const aggregatedResults: any[] = [];
+
+	for (const group of groupedResults.values()) {
+		const groupResult: any = {};
+
+		const firstItem = group[0];
+		for (const g of transformations.GROUP) {
+			groupResult[g] = firstItem[g as keyof Type];
+		}
+
+		applyTransformRules(groupResult, group, transformations.APPLY);
+		aggregatedResults.push(groupResult);
+	}
+	return aggregatedResults;
+};
+
+const applyTransformRules = <Type>(groupResult: any, group: Type[], applyRules: any[]): any => {
+	for (const rule of applyRules) {
+		const applyKey = Object.keys(rule)[0];
+		const applyOp = rule[applyKey] as any;
+		const applyToken: ApplyToken = Object.keys(applyOp)[0] as ApplyToken;
+		const field = applyOp[applyToken] as keyof Type;
+
+		if (applyToken === ApplyToken.MAX) {
+			const max = Math.max(...group.map((item: Type) => Number(item[field])));
+			groupResult[applyKey] = max;
+		} else if (applyToken === ApplyToken.MIN) {
+			const min = Math.min(...group.map((item: Type) => Number(item[field])));
+			groupResult[applyKey] = min;
+		} else if (applyToken === ApplyToken.AVG) {
+			const total = group.reduce(
+				(acc: Decimal, item: Type) => acc.add(new Decimal(item[field] as number)),
+				new Decimal(0)
+			);
+			const avg = total.toNumber() / group.length;
+			groupResult[applyKey] = Number(avg.toFixed(2));
+		} else if (applyToken === ApplyToken.SUM) {
+			const total = group.reduce(
+				(acc: Decimal, item: Type) => acc.add(new Decimal(item[field] as number)),
+				new Decimal(0)
+			);
+			groupResult[applyKey] = Number(total.toFixed(2));
+		} else if (applyToken === ApplyToken.COUNT) {
+			const uniqueValues = new Set(group.map((item: Type) => item[field]));
+			groupResult[applyKey] = uniqueValues.size;
+		}
+	}
+};
+
+export { filterResources, projectResources, orderResources, sortResources, applyTransformations };
