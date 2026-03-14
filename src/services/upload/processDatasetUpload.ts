@@ -1,7 +1,18 @@
-import { DATASET_COMPLETE_MESSAGE } from "../../helpers/reqResConstsHelpers";
-import { DatasetJob, DatasetStats, Datasets, zeroDatasetStats } from "../../models/datasets";
+import { COURSE_OFFERINGS_KIND, DATASET_COMPLETE_MESSAGE, FACILITIES_KIND } from "../../helpers/reqResConstsHelpers";
+import {
+	CourseOfferingsDatasetStats,
+	DatasetJob,
+	DatasetKind,
+	Datasets,
+	FacilitiesDatasetStats,
+	zeroCourseOfferingsDatasetStats,
+	zeroFacilitiesDatasetStats,
+} from "../../models/datasets";
+import { applyFacilitiesIngest } from "./applyFacilitiesIngest";
 import { applyCourseOfferingsIngest } from "./applyCourseOfferingsIngest";
+import { parseFacilitiesArchive } from "./parseFacilitiesArchive";
 import { parseCourseOfferingsArchive } from "./parseCourseOfferingsArchive";
+import { FacilitiesIngestApplyStats } from "./facilitiesTypes";
 import { IngestApplyStats, IngestParseStats } from "./types";
 
 const zeroIngestApplyStats = (): IngestApplyStats => {
@@ -15,7 +26,10 @@ const zeroIngestApplyStats = (): IngestApplyStats => {
 	};
 };
 
-const toDatasetStats = (parseStats: IngestParseStats, applyStats: IngestApplyStats): DatasetStats => {
+const toCourseOfferingsDatasetStats = (
+	parseStats: IngestParseStats,
+	applyStats: IngestApplyStats
+): CourseOfferingsDatasetStats => {
 	return {
 		files_total: parseStats.filesTotal,
 		files_processed: parseStats.filesProcessed,
@@ -29,27 +43,37 @@ const toDatasetStats = (parseStats: IngestParseStats, applyStats: IngestApplySta
 	};
 };
 
-const updateDatasetJob = async (
-	datasetsModel: Datasets,
-	id: string,
-	updatedFields: Partial<DatasetJob>
-): Promise<void> => {
-	const existingDatasetJob = await datasetsModel.getDatasetJobById(id);
+const toFacilitiesDatasetStats = (applyStats: FacilitiesIngestApplyStats): FacilitiesDatasetStats => {
+	return {
+		buildings_added: applyStats.buildings_added,
+		buildings_modified: applyStats.buildings_modified,
+		rooms_added: applyStats.rooms_added,
+		rooms_modified: applyStats.rooms_modified,
+	};
+};
+
+const writeDatasetJob = async (datasetsModel: Datasets, datasetJob: DatasetJob): Promise<void> => {
+	const existingDatasetJob = await datasetsModel.getDatasetJobById(datasetJob.id);
 	if (!existingDatasetJob) {
 		return;
 	}
 
-	await datasetsModel.upsertDatasetJob({ ...existingDatasetJob, ...updatedFields });
+	await datasetsModel.upsertDatasetJob(datasetJob);
 };
 
-export const processDatasetUpload = async (id: string, archiveBuffer: Buffer): Promise<void> => {
-	const datasetsModel = new Datasets();
+const processCourseOfferingsUpload = async (
+	datasetsModel: Datasets,
+	id: string,
+	archiveBuffer: Buffer
+): Promise<void> => {
 	const parseResult = await parseCourseOfferingsArchive(archiveBuffer);
 
 	if (!parseResult.ok) {
-		const failedStats = toDatasetStats(parseResult.stats, zeroIngestApplyStats());
-		await updateDatasetJob(datasetsModel, id, {
+		const failedStats = toCourseOfferingsDatasetStats(parseResult.stats, zeroIngestApplyStats());
+		await writeDatasetJob(datasetsModel, {
+			id,
 			status: "failed",
+			kind: COURSE_OFFERINGS_KIND,
 			stats: failedStats,
 			message: parseResult.error.message,
 		});
@@ -57,15 +81,69 @@ export const processDatasetUpload = async (id: string, archiveBuffer: Buffer): P
 	}
 
 	const applyStats = await applyCourseOfferingsIngest(parseResult.offerings);
-	const completedStats = toDatasetStats(parseResult.stats, applyStats);
-	await updateDatasetJob(datasetsModel, id, {
+	const completedStats = toCourseOfferingsDatasetStats(parseResult.stats, applyStats);
+	await writeDatasetJob(datasetsModel, {
+		id,
 		status: "completed",
+		kind: COURSE_OFFERINGS_KIND,
 		stats: completedStats,
 		message: DATASET_COMPLETE_MESSAGE,
 	});
 };
 
+const processFacilitiesUpload = async (datasetsModel: Datasets, id: string, archiveBuffer: Buffer): Promise<void> => {
+	const parseResult = await parseFacilitiesArchive(archiveBuffer);
+
+	if (!parseResult.ok) {
+		await writeDatasetJob(datasetsModel, {
+			id,
+			status: "failed",
+			kind: FACILITIES_KIND,
+			stats: zeroFacilitiesDatasetStats(),
+			message: parseResult.error.message,
+		});
+		return;
+	}
+
+	const applyStats = await applyFacilitiesIngest(parseResult.buildings);
+	await writeDatasetJob(datasetsModel, {
+		id,
+		status: "completed",
+		kind: FACILITIES_KIND,
+		stats: toFacilitiesDatasetStats(applyStats),
+		message: DATASET_COMPLETE_MESSAGE,
+	});
+};
+
+export const processDatasetUpload = async (id: string, kind: DatasetKind, archiveBuffer: Buffer): Promise<void> => {
+	const datasetsModel = new Datasets();
+	if (kind === COURSE_OFFERINGS_KIND) {
+		await processCourseOfferingsUpload(datasetsModel, id, archiveBuffer);
+		return;
+	}
+
+	await processFacilitiesUpload(datasetsModel, id, archiveBuffer);
+};
+
 export const failDatasetUpload = async (id: string, errorMessage: string): Promise<void> => {
 	const datasetsModel = new Datasets();
-	await updateDatasetJob(datasetsModel, id, { status: "failed", stats: zeroDatasetStats(), message: errorMessage });
+	const existingDatasetJob = await datasetsModel.getDatasetJobById(id);
+	if (!existingDatasetJob || existingDatasetJob.kind === COURSE_OFFERINGS_KIND) {
+		await writeDatasetJob(datasetsModel, {
+			id,
+			status: "failed",
+			kind: COURSE_OFFERINGS_KIND,
+			stats: zeroCourseOfferingsDatasetStats(),
+			message: errorMessage,
+		});
+		return;
+	}
+
+	await writeDatasetJob(datasetsModel, {
+		id,
+		status: "failed",
+		kind: FACILITIES_KIND,
+		stats: zeroFacilitiesDatasetStats(),
+		message: errorMessage,
+	});
 };

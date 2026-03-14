@@ -12,6 +12,9 @@ export const DATASET_PROCESSING_MESSAGE = "Processing in progress";
 export const DATASET_COMPLETE_MESSAGE = "Dataset processing complete";
 export const DATASET_INVALID_ZIP_MESSAGE = "Data is not in a valid zip format";
 export const DATASET_MISSING_COURSES_ROOT_MESSAGE = "Missing root courses directory";
+export const DATASET_MISSING_INDEX_MESSAGE = "Missing index.htm file";
+export const DATASET_INDEX_PARSE_ERROR_MESSAGE = "index.htm could not be parsed";
+export const DATASET_MISSING_BUILDING_TABLE_MESSAGE = "No building table found in index.htm";
 
 export const MISSING = "required but missing";
 export const EXPECT_STRING = "expected a string";
@@ -55,11 +58,14 @@ export const tooLongResponse = (limit: number): { error: string; message: string
 	};
 };
 
-export const datasetAcceptedResponse = (id: string): { id: string; status: string; kind: string; message: string } => {
+export const datasetAcceptedResponse = (
+	id: string,
+	kind: string
+): { id: string; status: string; kind: string; message: string } => {
 	return {
 		id,
 		status: "processing",
-		kind: COURSE_OFFERINGS_KIND,
+		kind,
 		message: DATASET_ACCEPTED_MESSAGE,
 	};
 };

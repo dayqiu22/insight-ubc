@@ -37,6 +37,10 @@ export class Buildings {
 		return buildings.sort((a, b) => (a.id <= b.id ? -1 : 1));
 	}
 
+	public async replaceAllBuildings(buildings: Building[]): Promise<void> {
+		await this.writeBuildings(buildings);
+	}
+
 	public async getBuildingById(id: string): Promise<Building | null> {
 		const buildings = await this.loadBuildings();
 		const building = buildings.find((candidate) => candidate.id === id);

@@ -28,6 +28,7 @@ const API_PREFIX = "/api/v1";
 const MAX_POLL_ATTEMPTS = 50;
 const POLL_DELAY_MS = 25;
 const DATASET_ID_PATTERN = /^upload_\d+_\d+$/;
+type SupertestResponse = import("supertest").Response;
 
 const buildZipBuffer = async (files: Array<{ path: string; contents: string }>): Promise<Buffer> => {
 	const zip = new JSZip();
@@ -63,9 +64,26 @@ const sleep = async (durationMs: number): Promise<void> => {
 	await new Promise((resolve) => setTimeout(resolve, durationMs));
 };
 
+const expectAcceptedDatasetResponse = (response: SupertestResponse): string => {
+	expect(response.status).to.equal(ACCEPTED);
+	expect(response.body).to.include({
+		status: "processing",
+		kind: COURSE_OFFERINGS_KIND,
+		message: DATASET_ACCEPTED_MESSAGE,
+	});
+	expect(response.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
+	return response.body.id as string;
+};
+
 const pollDatasetStatus = async (app: Application, datasetId: string, attempt: number): Promise<DatasetJob> => {
 	const statusRes = await request(app).get(`${API_PREFIX}/datasets/${datasetId}`);
-	expect(statusRes.status).to.equal(OK);
+	if (statusRes.status !== OK) {
+		const statusBody = JSON.stringify(statusRes.body);
+		throw new Error(
+			`Expected dataset '${datasetId}' poll attempt ${attempt + 1} to return ${OK}, ` +
+				`received ${statusRes.status} with body ${statusBody}`
+		);
+	}
 	const datasetJob = statusRes.body as DatasetJob;
 	if (datasetJob.status !== "processing") {
 		return datasetJob;
@@ -142,14 +160,8 @@ describe("REST API v1 datasets endpoints", function () {
 			.post(`${API_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "courses.zip");
-		expect(res.status).to.equal(ACCEPTED);
-		expect(res.body).to.include({
-			status: "processing",
-			kind: COURSE_OFFERINGS_KIND,
-			message: DATASET_ACCEPTED_MESSAGE,
-		});
-		expect(res.body.id).to.be.a("string").and.match(DATASET_ID_PATTERN);
-		await waitForTerminalDatasetStatus(app, res.body.id);
+		const datasetId = expectAcceptedDatasetResponse(res);
+		await waitForTerminalDatasetStatus(app, datasetId);
 	});
 
 	it("POST /api/v1/datasets should generate unique ids for sequential uploads", async () => {
@@ -158,18 +170,16 @@ describe("REST API v1 datasets endpoints", function () {
 			.post(`${API_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "first.zip");
-		expect(firstRes.status).to.equal(ACCEPTED);
-		expect(firstRes.body.id).to.be.a("string");
-		await waitForTerminalDatasetStatus(app, firstRes.body.id);
+		const firstDatasetId = expectAcceptedDatasetResponse(firstRes);
+		await waitForTerminalDatasetStatus(app, firstDatasetId);
 
 		const secondRes = await request(app)
 			.post(`${API_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "second.zip");
-		expect(secondRes.status).to.equal(ACCEPTED);
-		expect(secondRes.body.id).to.be.a("string");
-		expect(firstRes.body.id).to.not.equal(secondRes.body.id);
-		await waitForTerminalDatasetStatus(app, secondRes.body.id);
+		const secondDatasetId = expectAcceptedDatasetResponse(secondRes);
+		expect(firstDatasetId).to.not.equal(secondDatasetId);
+		await waitForTerminalDatasetStatus(app, secondDatasetId);
 	});
 
 	it("GET /api/v1/datasets/{id} for unknown id should return 404", async () => {
@@ -187,9 +197,7 @@ describe("REST API v1 datasets endpoints", function () {
 			.post(`${API_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", validArchive, "courses.zip");
-		expect(postRes.status).to.equal(ACCEPTED);
-
-		const datasetId = postRes.body.id as string;
+		const datasetId = expectAcceptedDatasetResponse(postRes);
 		const statusJob = await waitForTerminalDatasetStatus(app, datasetId);
 		expect(statusJob).to.deep.equal({
 			id: datasetId,
@@ -216,9 +224,7 @@ describe("REST API v1 datasets endpoints", function () {
 			.post(`${API_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", invalidArchive, "invalid.zip");
-		expect(postRes.status).to.equal(ACCEPTED);
-
-		const datasetId = postRes.body.id as string;
+		const datasetId = expectAcceptedDatasetResponse(postRes);
 		const statusJob = await waitForTerminalDatasetStatus(app, datasetId);
 		expect(statusJob).to.deep.equal({
 			id: datasetId,
@@ -240,9 +246,7 @@ describe("REST API v1 datasets endpoints", function () {
 			.post(`${API_PREFIX}/datasets`)
 			.field("kind", COURSE_OFFERINGS_KIND)
 			.attach("archive", noCoursesRootArchive, "missing-root.zip");
-		expect(postRes.status).to.equal(ACCEPTED);
-
-		const datasetId = postRes.body.id as string;
+		const datasetId = expectAcceptedDatasetResponse(postRes);
 		const statusJob = await waitForTerminalDatasetStatus(app, datasetId);
 		expect(statusJob).to.deep.equal({
 			id: datasetId,
@@ -250,6 +254,32 @@ describe("REST API v1 datasets endpoints", function () {
 			kind: COURSE_OFFERINGS_KIND,
 			stats: zeroDatasetStats(),
 			message: DATASET_MISSING_COURSES_ROOT_MESSAGE,
+		});
+	});
+
+	it("POST /api/v1/datasets reserves unique ids for concurrent uploads and each job remains queryable", async () => {
+		const validArchive = await buildValidCourseOfferingsZip();
+		const postResponses = await Promise.all(
+			Array.from({ length: 5 }, async (_, index) => {
+				return request(app)
+					.post(`${API_PREFIX}/datasets`)
+					.field("kind", COURSE_OFFERINGS_KIND)
+					.attach("archive", Buffer.from(validArchive), `concurrent-${index + 1}.zip`);
+			})
+		);
+
+		const datasetIds = postResponses.map((response) => expectAcceptedDatasetResponse(response));
+		expect(new Set(datasetIds).size).to.equal(datasetIds.length);
+
+		const jobPromises = datasetIds.map(async (datasetId) => waitForTerminalDatasetStatus(app, datasetId));
+		const jobs = await Promise.all(jobPromises);
+		jobs.forEach((job, index) => {
+			expect(job).to.include({
+				id: datasetIds[index],
+				status: "completed",
+				kind: COURSE_OFFERINGS_KIND,
+				message: DATASET_COMPLETE_MESSAGE,
+			});
 		});
 	});
 });
