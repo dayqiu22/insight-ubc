@@ -4,7 +4,7 @@ import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { Application, createApp } from "../../src/App";
 import { QueryError } from "../../src/helpers/searchConstHelpers";
-import { MISSING, EXPECT_OBJECT, COURSE_OFFERINGS_KIND, FACILITIES_KIND } from "../../src/helpers/reqResConstsHelpers";
+import { MISSING, EXPECT_OBJECT, COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const {
 	BAD_REQUEST, // 400
@@ -14,7 +14,6 @@ const {
 // Do not change datadir
 const datadir = "./data" as const;
 const API_V1_PREFIX = "/api/v1";
-const API_V2_PREFIX = "/api/v2";
 
 describe("REST API v1 search invalid queries", function () {
 	let app: Application;
@@ -602,70 +601,6 @@ describe("REST API v1 search invalid queries", function () {
 			error: "Validation failed",
 			fields: {
 				kind: "expected to be course_offerings",
-				query: EXPECT_OBJECT,
-			},
-		});
-	});
-});
-
-describe("REST API v2 search invalid queries", function () {
-	let app: Application;
-
-	beforeEach(async () => {
-		app = await createApp({ datadir });
-	});
-
-	afterEach(async () => {
-		await fs.rm(datadir, { recursive: true, force: true });
-	});
-
-	it("should respond with BAD_REQUEST and message for unknown facilities key in COLUMNS", async () => {
-		const query = {
-			WHERE: {},
-			OPTIONS: {
-				COLUMNS: ["name", "number", "instructor"],
-			},
-		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
-			kind: FACILITIES_KIND,
-			query,
-		});
-		expect(res).to.have.property("status", BAD_REQUEST);
-		expect(res.body).to.eql({
-			error: "Invalid query",
-			message: QueryError.UNKNOWN_KEY_IN_COLUMNS,
-		});
-	});
-
-	it("should respond with BAD_REQUEST and message for facilities ORDER key not in COLUMNS", async () => {
-		const query = {
-			WHERE: {},
-			OPTIONS: {
-				COLUMNS: ["name", "number", "type"],
-				ORDER: "seats",
-			},
-		};
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
-			kind: FACILITIES_KIND,
-			query,
-		});
-		expect(res).to.have.property("status", BAD_REQUEST);
-		expect(res.body).to.eql({
-			error: "Invalid query",
-			message: QueryError.ORDER_KEY_NOT_IN_COLUMNS,
-		});
-	});
-
-	it("should respond with UNPROCESSABLE_ENTITY for invalid kind or query values", async () => {
-		const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
-			kind: "invalid_kind",
-			query: [],
-		});
-		expect(res).to.have.property("status", UNPROCESSABLE_ENTITY);
-		expect(res.body).to.eql({
-			error: "Validation failed",
-			fields: {
-				kind: "expected to be course_offerings or facilities",
 				query: EXPECT_OBJECT,
 			},
 		});

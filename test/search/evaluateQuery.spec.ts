@@ -1,6 +1,12 @@
 import { expect } from "chai";
-import { projectResources, orderResources, filterResources } from "../../src/services/search/evaluateQuery";
-import { CourseSection, QueryError } from "../../src/helpers/searchConstHelpers";
+import {
+	projectResources,
+	orderResources,
+	filterResources,
+	sortResources,
+	applyTransformations,
+} from "../../src/services/search/evaluateQuery";
+import { CourseSection, QueryError, SortDirection, ApplyToken } from "../../src/helpers/searchConstHelpers";
 
 const expectToReject = async (promise: Promise<any>, errorType: any, errorMessage?: string): Promise<void> => {
 	let caught = false;
@@ -115,6 +121,30 @@ describe("evaluateQuery methods", () => {
 				"course3_sec2", // eng
 				"course1_sec1", // math
 				"course2_sec1", // sci
+			]);
+		});
+	});
+
+	describe("sortCourseSections", () => {
+		it("should order course sections ascending by two keys", () => {
+			const dataToOrder = [...dummyData];
+			const result = sortResources(dataToOrder, { dir: SortDirection.UP, keys: ["avg", "pass"] });
+			expect(result.map((r) => r.id)).to.deep.equal([
+				"course2_sec1", // avg: 85
+				"course1_sec1", // avg: 90
+				"course3_sec2", // avg: 95, pass: 150
+				"course3_sec1", // avg: 95, pass: 200
+			]);
+		});
+
+		it("should order course sections descending by two keys", () => {
+			const dataToOrder = [...dummyData];
+			const result = sortResources(dataToOrder, { dir: SortDirection.DOWN, keys: ["avg", "pass"] });
+			expect(result.map((r) => r.id)).to.deep.equal([
+				"course3_sec1", // avg: 95, pass: 200
+				"course3_sec2", // avg: 95, pass: 150
+				"course1_sec1", // avg: 90
+				"course2_sec1", // avg: 85
 			]);
 		});
 	});
@@ -590,6 +620,126 @@ describe("evaluateQuery methods", () => {
 				Error,
 				QueryError.INVALID_ASTERISK_PLACEMENT
 			);
+		});
+	});
+
+	describe("applyTransformations", () => {
+		const aggregateData: CourseSection[] = [
+			{
+				id: "course1_sec1",
+				title: "Math",
+				dept: "math",
+				code: "101",
+				avg: 90,
+				year: 2020,
+				pass: 100,
+				fail: 5,
+				audit: 2,
+				instructor: "Alice",
+			},
+			{
+				id: "course1_sec2",
+				title: "Math",
+				dept: "math",
+				code: "101",
+				avg: 80,
+				year: 2020,
+				pass: 50,
+				fail: 10,
+				audit: 0,
+				instructor: "Bob",
+			},
+			{
+				id: "course2_sec1",
+				title: "Science",
+				dept: "sci",
+				code: "102",
+				avg: 85,
+				year: 2021,
+				pass: 50,
+				fail: 10,
+				audit: 0,
+				instructor: "Bob",
+			},
+			{
+				id: "course3_sec1",
+				title: "English",
+				dept: "eng",
+				code: "103",
+				avg: 95,
+				year: 2019,
+				pass: 200,
+				fail: 1,
+				audit: 5,
+				instructor: "Charlie",
+			},
+			{
+				id: "course3_sec2",
+				title: "English",
+				dept: "eng",
+				code: "103",
+				avg: 85,
+				year: 2019,
+				pass: 150,
+				fail: 2,
+				audit: 3,
+				instructor: "Alice",
+			},
+		];
+
+		it("should group by 1 column and apply all aggregates", () => {
+			const transformations: any = {
+				GROUP: ["dept"],
+				APPLY: [
+					{ maxAvg: { [ApplyToken.MAX]: "avg" } },
+					{ minAvg: { [ApplyToken.MIN]: "avg" } },
+					{ sumPass: { [ApplyToken.SUM]: "pass" } },
+					{ avgFail: { [ApplyToken.AVG]: "fail" } },
+					{ countInstructor: { [ApplyToken.COUNT]: "instructor" } },
+				],
+			};
+			const result = applyTransformations(aggregateData, transformations);
+			expect(result).to.deep.equal([
+				{
+					dept: "eng",
+					maxAvg: 95,
+					minAvg: 85,
+					sumPass: 350,
+					avgFail: 1.5,
+					countInstructor: 2,
+				},
+				{
+					dept: "math",
+					maxAvg: 90,
+					minAvg: 80,
+					sumPass: 150,
+					avgFail: 7.5,
+					countInstructor: 2,
+				},
+				{
+					dept: "sci",
+					maxAvg: 85,
+					minAvg: 85,
+					sumPass: 50,
+					avgFail: 10,
+					countInstructor: 1,
+				},
+			]);
+		});
+
+		it("should group by 2 columns and apply MAX aggregate", () => {
+			const transformations: any = {
+				GROUP: ["instructor", "year"],
+				APPLY: [{ maxAvg: { [ApplyToken.MAX]: "avg" } }],
+			};
+			const result = applyTransformations(aggregateData, transformations);
+			expect(result).to.deep.equal([
+				{ instructor: "Alice", year: 2019, maxAvg: 85 },
+				{ instructor: "Alice", year: 2020, maxAvg: 90 },
+				{ instructor: "Bob", year: 2020, maxAvg: 80 },
+				{ instructor: "Bob", year: 2021, maxAvg: 85 },
+				{ instructor: "Charlie", year: 2019, maxAvg: 95 },
+			]);
 		});
 	});
 });

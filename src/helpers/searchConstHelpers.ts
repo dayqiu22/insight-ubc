@@ -6,6 +6,7 @@ export const CO_MFIELDS = ["avg", "pass", "fail", "audit", "year"];
 export const CO_SFIELDS = ["title", "dept", "code", "instructor"];
 export const FA_MFIELDS = ["lat", "lon", "seats"];
 export const FA_SFIELDS = ["name", "address", "building", "number", "type", "furniture", "href"];
+export const ALL_MFIELDS = [...CO_MFIELDS, ...FA_MFIELDS];
 export const MAX_RESULT_LIMIT = 5000;
 
 export type SupportedKinds = CourseSection | Facilities;
@@ -24,10 +25,42 @@ export type MComparator = "LT" | "GT" | "EQ";
 
 export interface Query {
 	WHERE: any;
-	OPTIONS: {
-		COLUMNS: string[];
-		ORDER?: string;
-	};
+	OPTIONS: Options;
+	TRANSFORMATIONS?: Transformations;
+}
+
+export interface Options {
+	COLUMNS: string[];
+	ORDER?: Order;
+}
+
+export type Order = Sort | string;
+
+export interface Transformations {
+	GROUP: string[];
+	APPLY: ApplyRule[];
+}
+
+export interface ApplyRule {
+	[applykey: string]: Record<ApplyToken, string>;
+}
+
+export enum ApplyToken {
+	MAX = "MAX",
+	MIN = "MIN",
+	AVG = "AVG",
+	COUNT = "COUNT",
+	SUM = "SUM",
+}
+
+export enum SortDirection {
+	UP = "UP",
+	DOWN = "DOWN",
+}
+
+export interface Sort {
+	dir: SortDirection;
+	keys: string[];
 }
 
 export interface CourseSection {

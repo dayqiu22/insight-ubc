@@ -206,10 +206,14 @@ const validateSearchBody = (req: Request, res: Response, next: NextFunction): vo
 	const isV1 = req.originalUrl.includes("/v1");
 	if (kind === undefined) {
 		fields.kind = MISSING;
-	} else if (isV1 && (typeof kind !== "string" || kind !== COURSE_OFFERINGS_KIND)) {
-		fields.kind = EXPECT_COURSE_OFFERINGS;
-	} else if (!isV1 && (typeof kind !== "string" || (kind !== COURSE_OFFERINGS_KIND && kind !== FACILITIES_KIND))) {
-		fields.kind = EXPECT_KIND;
+	} else if (isV1) {
+		if (typeof kind !== "string" || kind !== COURSE_OFFERINGS_KIND) {
+			fields.kind = EXPECT_COURSE_OFFERINGS;
+		}
+	} else {
+		if (typeof kind !== "string" || (kind !== COURSE_OFFERINGS_KIND && kind !== FACILITIES_KIND)) {
+			fields.kind = EXPECT_KIND;
+		}
 	}
 	fields = validateObjectField(query, "query", fields);
 
