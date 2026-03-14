@@ -188,26 +188,20 @@ const validateOptionsColumns = (columns: string[], kind: string, isV1: boolean):
 
 const validateOptionsOrder = (order: Order | undefined, columns: string[], isV1: boolean): void => {
 	if (order) {
-		if (isV1) {
-			if (typeof order === "string") {
-				if (!columns.includes(order)) {
-					throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
-				}
-			} else {
+		if (typeof order === "string") {
+			if (!columns.includes(order)) {
+				throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
+			}
+		} else if (!isV1 && typeof order === "object") {
+			if (!(order.dir in SortDirection)) {
+				throw new Error(QueryError.INVALID_SORT_DIRECTION);
+			} else if (order.keys.length > 1 && !order.keys.every((key: string) => columns.includes(key))) {
+				throw new Error(QueryError.ALL_ORDER_KEYS_IN_COLUMNS);
+			} else if (order.keys.length < 1 || !columns.includes(order.keys[0])) {
 				throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
 			}
 		} else {
-			if (typeof order === "object") {
-				if (!(order.dir in SortDirection)) {
-					throw new Error(QueryError.INVALID_SORT_DIRECTION);
-				} else if (order.keys.length > 1 && !order.keys.every((key: string) => columns.includes(key))) {
-					throw new Error(QueryError.ALL_ORDER_KEYS_IN_COLUMNS);
-				} else if (order.keys.length < 1 || !columns.includes(order.keys[0])) {
-					throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
-				}
-			} else {
-				throw new Error(QueryError.INVALID_SORT_DIRECTION);
-			}
+			throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
 		}
 	}
 };

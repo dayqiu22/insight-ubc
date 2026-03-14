@@ -616,4 +616,80 @@ describe("REST API v2 facilities search endpoint", function () {
 			]);
 		});
 	});
+
+	describe("aggregations", function () {
+		beforeEach(async () => {
+			await request(app).put(`${API_V2_PREFIX}/buildings/ICICS/rooms/ICICS_000`).send({
+				building: "ICICS",
+				number: "000",
+				type: "Studio",
+				furniture: "Classroom-Movable Tables & Chairs",
+				href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/ICICS-000",
+				seats: 50,
+			});
+			await request(app).put(`${API_V2_PREFIX}/buildings/DMP/rooms/DMP_100`).send({
+				building: "DMP",
+				number: "100",
+				type: "Small Group",
+				furniture: "Classroom-Fixed Tables/Fixed Chairs",
+				href: "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/DMP-100",
+				seats: 70,
+			});
+		});
+
+		it("should group by 1 column and apply all aggregates", async () => {
+			const query = {
+				WHERE: {},
+				OPTIONS: {
+					COLUMNS: ["type", "seats", "name"],
+				},
+				TRANSFORMATIONS: {
+					GROUP: ["type"],
+					APPLY: [
+						{ maxSeats: { MAX: "seats" } },
+						{ minSeats: { MIN: "seats" } },
+						{ avgSeats: { AVG: "seats" } },
+						{ sumSeats: { SUM: "seats" } },
+						{ countBuildings: { COUNT: "name" } },
+					],
+				},
+			};
+			const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+				kind: FACILITIES_KIND,
+				query,
+			});
+			expect(res).to.have.property("status", OK);
+			expect(res.body).to.be.an("array").with.lengthOf(3);
+			expect(res.body).to.deep.include.members([
+				{ type: "Small Group", maxSeats: 70, minSeats: 60, avgSeats: 65, sumSeats: 130, countBuildings: 1 },
+				{ type: "Tiered Large Group", maxSeats: 160, minSeats: 120, avgSeats: 140, sumSeats: 280, countBuildings: 2 },
+				{ type: "Studio", maxSeats: 50, minSeats: 40, avgSeats: 45, sumSeats: 90, countBuildings: 1 },
+			]);
+		});
+
+		it("should group by 2 columns and apply MAX aggregate", async () => {
+			const query = {
+				WHERE: {},
+				OPTIONS: {
+					COLUMNS: ["name", "type", "seats"],
+				},
+				TRANSFORMATIONS: {
+					GROUP: ["name", "type"],
+					APPLY: [{ maxSeats: { MAX: "seats" } }],
+				},
+			};
+			const res = await request(app).post(`${API_V2_PREFIX}/search`).send({
+				kind: FACILITIES_KIND,
+				query,
+			});
+			expect(res).to.have.property("status", OK);
+			expect(res.body).to.be.an("array").with.lengthOf(4);
+			expect(res.body).to.deep.include.members([
+				{ name: "Hugh Dempster Pavilion", type: "Small Group", maxSeats: 70 },
+				{ name: "ICICS/Computer Science", type: "Studio", maxSeats: 50 },
+				{ name: "ICICS/Computer Science", type: "Tiered Large Group", maxSeats: 120 },
+				{ name: "Hugh Dempster Pavilion", type: "Tiered Large Group", maxSeats: 160 },
+			]);
+		});
+	});
 });
