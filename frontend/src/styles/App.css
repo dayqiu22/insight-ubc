@@ -385,7 +385,7 @@ body {
 
 .insight-axis-label {
 	fill: #7a8590;
-	font-size: 12px;
+	font-size: 11px;
 }
 
 .insight-line {
@@ -402,17 +402,27 @@ body {
 	fill: #667eea;
 	stroke: white;
 	stroke-width: 3;
-	cursor: pointer;
-	transition:
-		transform 0.15s ease,
-		fill 0.15s ease;
+	transition: fill 0.15s ease;
 }
 
-.insight-point:hover,
-.insight-point:focus,
 .insight-point-active {
 	fill: #2d5bff;
-	transform: scale(1.1);
+}
+
+.insight-point-halo {
+	fill: rgba(45, 91, 255, 0.12);
+	stroke: rgba(45, 91, 255, 0.35);
+	stroke-width: 2;
+}
+
+.insight-point-hit-area {
+	fill: transparent;
+	stroke: transparent;
+	cursor: pointer;
+}
+
+.insight-point-hit-area:focus {
+	outline: none;
 }
 
 .insight-bar {

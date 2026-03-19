@@ -125,32 +125,52 @@ function buildTickValues(minimum: number, maximum: number, count = 4): number[] 
 	return Array.from({ length: count + 1 }, (_, index) => minimum + step * index);
 }
 
+function getVisibleTrendLabelIndexes(pointCount: number, plotWidth: number): Set<number> {
+	if (pointCount <= 1) {
+		return new Set([0]);
+	}
+
+	const minimumLabelSpacing = 64;
+	const maxVisibleLabels = Math.max(2, Math.floor(plotWidth / minimumLabelSpacing) + 1);
+
+	if (pointCount <= maxVisibleLabels) {
+		return new Set(Array.from({ length: pointCount }, (_, index) => index));
+	}
+
+	const visibleIndexes = new Set<number>([0, pointCount - 1]);
+	const interval = Math.ceil((pointCount - 1) / (maxVisibleLabels - 1));
+
+	for (let index = interval; index < pointCount - 1; index += interval) {
+		visibleIndexes.add(index);
+	}
+
+	return visibleIndexes;
+}
+
 function TrendChart({ points, activePoint, onHover }: TrendChartProps) {
 	if (points.length === 0) {
 		return <div className="empty-state insight-empty-state">No trend data matches the current filters.</div>;
 	}
 
 	const width = 760;
-	const height = 300;
-	const margin = { top: 24, right: 24, bottom: 40, left: 56 };
+	const height = 320;
+	const margin = { top: 24, right: 24, bottom: 54, left: 56 };
 	const plotWidth = width - margin.left - margin.right;
 	const plotHeight = height - margin.top - margin.bottom;
-	const years = points.map((point) => point.year);
 	const averages = points.map((point) => point.average);
-	const minYear = Math.min(...years);
-	const maxYear = Math.max(...years);
 	const minAverage = Math.min(...averages);
 	const maxAverage = Math.max(...averages);
 	const yPadding = Math.max((maxAverage - minAverage) * 0.15, 1);
 	const yMin = Number((minAverage - yPadding).toFixed(1));
 	const yMax = Number((maxAverage + yPadding).toFixed(1));
+	const visibleLabelIndexes = getVisibleTrendLabelIndexes(points.length, plotWidth);
 
-	const xFor = (year: number): number => {
-		if (minYear === maxYear) {
+	const xForIndex = (index: number): number => {
+		if (points.length === 1) {
 			return margin.left + plotWidth / 2;
 		}
 
-		return margin.left + ((year - minYear) / (maxYear - minYear)) * plotWidth;
+		return margin.left + (index / (points.length - 1)) * plotWidth;
 	};
 
 	const yFor = (average: number): number => {
@@ -163,7 +183,7 @@ function TrendChart({ points, activePoint, onHover }: TrendChartProps) {
 
 	const pathData = points
 		.map(
-			(point, index) => `${index === 0 ? "M" : "L"} ${xFor(point.year).toFixed(2)} ${yFor(point.average).toFixed(2)}`
+			(point, index) => `${index === 0 ? "M" : "L"} ${xForIndex(index).toFixed(2)} ${yFor(point.average).toFixed(2)}`
 		)
 		.join(" ");
 
@@ -192,37 +212,59 @@ function TrendChart({ points, activePoint, onHover }: TrendChartProps) {
 				);
 			})}
 
-			{points.map((point) => (
-				<text
-					key={`x-${point.year}`}
-					x={xFor(point.year)}
-					y={margin.top + plotHeight + 22}
-					textAnchor="middle"
-					className="insight-axis-label"
-				>
-					{point.year}
-				</text>
-			))}
+			{points.map((point, index) => {
+				if (!visibleLabelIndexes.has(index)) {
+					return null;
+				}
+
+				const textAnchor = index === 0 ? "start" : index === points.length - 1 ? "end" : "middle";
+				return (
+					<text
+						key={`x-${point.year}`}
+						x={xForIndex(index)}
+						y={margin.top + plotHeight + 28}
+						textAnchor={textAnchor}
+						className="insight-axis-label"
+					>
+						{point.year}
+					</text>
+				);
+			})}
 
 			<path d={pathData} fill="none" className="insight-line insight-line-course" />
 
-			{points.map((point) => {
+			{points.map((point, index) => {
 				const isActive = activePoint?.year === point.year;
 				return (
-					<g
-						key={point.year}
-						onMouseEnter={() => onHover(point)}
-						onMouseLeave={() => onHover(null)}
-						onFocus={() => onHover(point)}
-						onBlur={() => onHover(null)}
-					>
+					<g key={point.year}>
 						<title>{`${point.year}: ${point.average.toFixed(1)} average across ${point.sections} sections`}</title>
+						{isActive ? (
+							<circle
+								cx={xForIndex(index)}
+								cy={yFor(point.average)}
+								r={10}
+								className="insight-point-halo"
+								pointerEvents="none"
+							/>
+						) : null}
 						<circle
-							cx={xFor(point.year)}
+							cx={xForIndex(index)}
 							cy={yFor(point.average)}
-							r={isActive ? 7 : 5}
+							r={5}
 							className={`insight-point ${isActive ? "insight-point-active" : ""}`}
+							pointerEvents="none"
+						/>
+						<circle
+							cx={xForIndex(index)}
+							cy={yFor(point.average)}
+							r={12}
+							className="insight-point-hit-area"
 							tabIndex={0}
+							aria-label={`Year ${point.year}, average ${point.average.toFixed(1)}, ${point.sections} sections`}
+							onMouseEnter={() => onHover(point)}
+							onMouseLeave={() => onHover(null)}
+							onFocus={() => onHover(point)}
+							onBlur={() => onHover(null)}
 						/>
 					</g>
 				);

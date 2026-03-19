@@ -1,5 +1,7 @@
 import type { CourseInsightRecord, FacilitiesInsightRecord } from "../types";
 
+const OVERALL_SECTION_YEAR = 1900;
+
 export interface TrendPoint {
 	year: number;
 	average: number;
@@ -46,7 +48,9 @@ export function getCourseCodesForDepartment(records: CourseInsightRecord[], depa
 }
 
 export function getUniqueYears(records: CourseInsightRecord[], department?: string): number[] {
-	const filteredRecords = department ? records.filter((record) => record.dept === department) : records;
+	const filteredRecords = (department ? records.filter((record) => record.dept === department) : records).filter(
+		(record) => record.year !== OVERALL_SECTION_YEAR
+	);
 	return Array.from(new Set(filteredRecords.map((record) => record.year))).sort((left, right) => left - right);
 }
 
@@ -61,6 +65,9 @@ export function buildCoursePerformanceTrend(
 	const groups = new Map<number, { totalAverage: number; sections: number }>();
 
 	for (const record of records) {
+		if (record.year === OVERALL_SECTION_YEAR) {
+			continue;
+		}
 		if (filters.department && record.dept !== filters.department) {
 			continue;
 		}
@@ -90,6 +97,9 @@ export function buildCourseRiskHotspots(
 	const groups = new Map<string, RiskHotspot>();
 
 	for (const record of records) {
+		if (record.year === OVERALL_SECTION_YEAR) {
+			continue;
+		}
 		if (filters.department && record.dept !== filters.department) {
 			continue;
 		}
