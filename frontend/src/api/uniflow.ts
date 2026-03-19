@@ -418,12 +418,20 @@ export enum FilterType {
 	IS = "IS",
 }
 
+export type SearchOrder =
+	| string
+	| {
+			dir: "UP" | "DOWN";
+			keys: string[];
+	  };
+
 export interface SearchQuery {
 	WHERE: Record<string, unknown>;
 	OPTIONS: {
 		COLUMNS: string[];
-		ORDER?: string;
+		ORDER?: SearchOrder;
 	};
+	TRANSFORMATIONS?: Record<string, unknown>;
 }
 
 export interface SearchPayload {
@@ -431,8 +439,24 @@ export interface SearchPayload {
 	query: SearchQuery;
 }
 
+export interface SearchPayloadV2 {
+	kind: DatasetKind;
+	query: SearchQuery;
+}
+
 export async function executeSearch(payload: SearchPayload): Promise<SearchResultRecord[]> {
 	const response = await fetch(`${API_V1_BASE}/search`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	});
+
+	const data = await handleResponse(response);
+	return Array.isArray(data) ? data.map((record) => normalizeSearchRecord(record)) : [];
+}
+
+export async function executeSearchV2(payload: SearchPayloadV2): Promise<SearchResultRecord[]> {
+	const response = await fetch(`${API_V2_BASE}/search`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(payload),
