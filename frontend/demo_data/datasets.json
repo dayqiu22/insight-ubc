@@ -15,5 +15,17 @@
       "sections_modified": 0
     },
     "message": "Dataset processing complete"
+  },
+  {
+    "id": "upload_1773904075966_1",
+    "status": "completed",
+    "kind": "facilities",
+    "stats": {
+      "buildings_added": 74,
+      "buildings_modified": 0,
+      "rooms_added": 363,
+      "rooms_modified": 0
+    },
+    "message": "Dataset processing complete"
   }
 ]
