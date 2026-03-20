@@ -5,11 +5,12 @@ import type {
 	DatasetAcceptedResponse,
 	DatasetJob,
 	DatasetKind,
-	DatasetStats,
+	CourseOfferingsDatasetStats,
+	FacilitiesDatasetStats,
 } from "../types";
 
-const API_BASE = "/api/v1";
-const DATASET_KIND: DatasetKind = "course_offerings";
+const API_V1_BASE = "/api/v1";
+const API_V2_BASE = "/api/v2";
 
 type StringMap = Record<string, string>;
 type JsonObject = Record<string, unknown>;
@@ -139,7 +140,7 @@ function normalizeCourse(value: unknown): Course {
 	const raw = asObject(value) ?? {};
 	const links = asObject(raw.links) ?? {};
 	const id = asString(raw.id);
-	const defaultSelf = `${API_BASE}/courses/${id}`;
+	const defaultSelf = `${API_V1_BASE}/courses/${id}`;
 
 	return {
 		id,
@@ -157,7 +158,7 @@ function normalizeSection(value: unknown, fallbackCourseId: string): Section {
 	const raw = asObject(value) ?? {};
 	const links = asObject(raw.links) ?? {};
 	const id = asString(raw.id);
-	const courseLink = asString(links.course, `${API_BASE}/courses/${fallbackCourseId}`);
+	const courseLink = asString(links.course, `${API_V1_BASE}/courses/${fallbackCourseId}`);
 	const defaultSelf = `${courseLink}/sections/${id}`;
 
 	return {
@@ -202,7 +203,7 @@ function normalizePaginatedList<T>(payload: unknown, normalizeItem: (item: unkno
 	};
 }
 
-function normalizeDatasetStats(value: unknown): DatasetStats {
+function normalizeCourseOfferingsDatasetStats(value: unknown): CourseOfferingsDatasetStats {
 	const raw = asObject(value) ?? {};
 	return {
 		files_total: asNumber(raw.files_total),
@@ -217,15 +218,39 @@ function normalizeDatasetStats(value: unknown): DatasetStats {
 	};
 }
 
+function normalizeFacilitiesDatasetStats(value: unknown): FacilitiesDatasetStats {
+	const raw = asObject(value) ?? {};
+	return {
+		buildings_added: asNumber(raw.buildings_added),
+		buildings_modified: asNumber(raw.buildings_modified),
+		rooms_added: asNumber(raw.rooms_added),
+		rooms_modified: asNumber(raw.rooms_modified),
+	};
+}
+
+function normalizeDatasetKind(value: unknown, fallback: DatasetKind = "course_offerings"): DatasetKind {
+	const kind = asString(value, fallback);
+	return kind === "facilities" ? "facilities" : "course_offerings";
+}
+
 function normalizeDatasetAcceptedResponse(value: unknown): DatasetAcceptedResponse {
 	const raw = asObject(value) ?? {};
 	const status = asString(raw.status, "processing");
-	const kind = asString(raw.kind, DATASET_KIND);
+	const kind = normalizeDatasetKind(raw.kind);
+
+	if (kind === "facilities") {
+		return {
+			id: asString(raw.id),
+			status: status === "completed" || status === "failed" ? status : "processing",
+			kind,
+			message: asString(raw.message),
+		};
+	}
 
 	return {
 		id: asString(raw.id),
 		status: status === "completed" || status === "failed" ? status : "processing",
-		kind: kind === DATASET_KIND ? DATASET_KIND : DATASET_KIND,
+		kind,
 		message: asString(raw.message),
 	};
 }
@@ -233,13 +258,23 @@ function normalizeDatasetAcceptedResponse(value: unknown): DatasetAcceptedRespon
 function normalizeDatasetJob(value: unknown): DatasetJob {
 	const raw = asObject(value) ?? {};
 	const status = asString(raw.status, "processing");
-	const kind = asString(raw.kind, DATASET_KIND);
+	const kind = normalizeDatasetKind(raw.kind);
+
+	if (kind === "facilities") {
+		return {
+			id: asString(raw.id),
+			status: status === "completed" || status === "failed" ? status : "processing",
+			kind,
+			stats: normalizeFacilitiesDatasetStats(raw.stats),
+			message: asString(raw.message),
+		};
+	}
 
 	return {
 		id: asString(raw.id),
 		status: status === "completed" || status === "failed" ? status : "processing",
-		kind: kind === DATASET_KIND ? DATASET_KIND : DATASET_KIND,
-		stats: normalizeDatasetStats(raw.stats),
+		kind,
+		stats: normalizeCourseOfferingsDatasetStats(raw.stats),
 		message: asString(raw.message),
 	};
 }
@@ -279,19 +314,19 @@ function normalizeSearchRecord(value: unknown): SearchResultRecord {
 }
 
 export async function getCourses(params?: PaginationParams): Promise<PaginatedList<Course>> {
-	const response = await fetch(`${API_BASE}/courses${buildPaginationQuery(params)}`);
+	const response = await fetch(`${API_V1_BASE}/courses${buildPaginationQuery(params)}`);
 	const payload = await handleResponse(response);
 	return normalizePaginatedList(payload, normalizeCourse);
 }
 
 export async function getCourse(courseId: string): Promise<Course> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}`);
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}`);
 	const payload = await handleResponse(response);
 	return normalizeCourse(payload);
 }
 
 export async function createCourse(courseId: string, data: CoursePayload): Promise<Course> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}`, {
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(data),
@@ -301,7 +336,7 @@ export async function createCourse(courseId: string, data: CoursePayload): Promi
 }
 
 export async function updateCourse(courseId: string, data: CoursePayload): Promise<void> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}`, {
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(data),
@@ -310,26 +345,26 @@ export async function updateCourse(courseId: string, data: CoursePayload): Promi
 }
 
 export async function deleteCourse(courseId: string): Promise<void> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}`, {
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}`, {
 		method: "DELETE",
 	});
 	await handleResponse(response);
 }
 
 export async function getSections(courseId: string, params?: PaginationParams): Promise<PaginatedList<Section>> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}/sections${buildPaginationQuery(params)}`);
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}/sections${buildPaginationQuery(params)}`);
 	const payload = await handleResponse(response);
 	return normalizePaginatedList(payload, (item) => normalizeSection(item, courseId));
 }
 
 export async function getSection(courseId: string, sectionId: string): Promise<Section> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`);
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}/sections/${sectionId}`);
 	const payload = await handleResponse(response);
 	return normalizeSection(payload, courseId);
 }
 
 export async function createSection(courseId: string, sectionId: string, data: SectionPayload): Promise<Section> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`, {
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}/sections/${sectionId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(data),
@@ -339,7 +374,7 @@ export async function createSection(courseId: string, sectionId: string, data: S
 }
 
 export async function updateSection(courseId: string, sectionId: string, data: SectionPayload): Promise<void> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`, {
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}/sections/${sectionId}`, {
 		method: "PUT",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(data),
@@ -348,18 +383,18 @@ export async function updateSection(courseId: string, sectionId: string, data: S
 }
 
 export async function deleteSection(courseId: string, sectionId: string): Promise<void> {
-	const response = await fetch(`${API_BASE}/courses/${courseId}/sections/${sectionId}`, {
+	const response = await fetch(`${API_V1_BASE}/courses/${courseId}/sections/${sectionId}`, {
 		method: "DELETE",
 	});
 	await handleResponse(response);
 }
 
-export async function uploadDataset(file: File): Promise<DatasetAcceptedResponse> {
+export async function uploadDataset(file: File, kind: DatasetKind): Promise<DatasetAcceptedResponse> {
 	const formData = new FormData();
-	formData.append("kind", DATASET_KIND);
+	formData.append("kind", kind);
 	formData.append("archive", file);
 
-	const response = await fetch(`${API_BASE}/datasets`, {
+	const response = await fetch(`${API_V2_BASE}/datasets`, {
 		method: "POST",
 		body: formData,
 	});
@@ -368,7 +403,7 @@ export async function uploadDataset(file: File): Promise<DatasetAcceptedResponse
 }
 
 export async function getDatasetJob(id: string): Promise<DatasetJob> {
-	const response = await fetch(`${API_BASE}/datasets/${id}`);
+	const response = await fetch(`${API_V2_BASE}/datasets/${id}`);
 	const payload = await handleResponse(response);
 	return normalizeDatasetJob(payload);
 }
@@ -397,7 +432,7 @@ export interface SearchPayload {
 }
 
 export async function executeSearch(payload: SearchPayload): Promise<SearchResultRecord[]> {
-	const response = await fetch(`${API_BASE}/search`, {
+	const response = await fetch(`${API_V1_BASE}/search`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(payload),

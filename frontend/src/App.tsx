@@ -4,7 +4,7 @@ import CourseList from "./components/CourseList";
 import SearchPanel from "./components/SearchPanel";
 import SectionForm from "./components/SectionForm";
 import SectionList from "./components/SectionList";
-import type { Course, Section } from "./types";
+import type { Course, DatasetKind, Section } from "./types";
 import BulkUploadPanel from "./components/BulkUploadPanel";
 
 type AppMode = "explorer" | "search";
@@ -73,8 +73,10 @@ function App() {
 		setEditingSection(null);
 	};
 
-	const handleUploadCompleted = () => {
-		setCourseReloadVersion((version) => version + 1);
+	const handleUploadCompleted = (kind: DatasetKind): void => {
+		if (kind === "course_offerings") {
+			setCourseReloadVersion((version) => version + 1);
+		}
 	};
 
 	return (

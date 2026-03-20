@@ -41,9 +41,9 @@ export interface NotFoundError {
 }
 
 export type DatasetStatus = "processing" | "completed" | "failed";
-export type DatasetKind = "course_offerings";
+export type DatasetKind = "course_offerings" | "facilities";
 
-export interface DatasetStats {
+export interface CourseOfferingsDatasetStats {
 	files_total: number;
 	files_processed: number;
 	files_skipped: number;
@@ -55,17 +55,46 @@ export interface DatasetStats {
 	sections_modified: number;
 }
 
-export interface DatasetJob {
+export interface FacilitiesDatasetStats {
+	buildings_added: number;
+	buildings_modified: number;
+	rooms_added: number;
+	rooms_modified: number;
+}
+
+export type DatasetStats = CourseOfferingsDatasetStats | FacilitiesDatasetStats;
+
+interface BaseDatasetResponse {
 	id: string;
 	status: DatasetStatus;
-	kind: DatasetKind;
 	stats: DatasetStats;
 	message: string;
 }
 
-export interface DatasetAcceptedResponse {
+export interface CourseOfferingsDatasetJob extends BaseDatasetResponse {
+	kind: "course_offerings";
+	stats: CourseOfferingsDatasetStats;
+}
+
+export interface FacilitiesDatasetJob extends BaseDatasetResponse {
+	kind: "facilities";
+	stats: FacilitiesDatasetStats;
+}
+
+export type DatasetJob = CourseOfferingsDatasetJob | FacilitiesDatasetJob;
+
+interface BaseDatasetAcceptedResponse {
 	id: string;
 	status: DatasetStatus;
-	kind: DatasetKind;
 	message: string;
 }
+
+export interface CourseOfferingsDatasetAcceptedResponse extends BaseDatasetAcceptedResponse {
+	kind: "course_offerings";
+}
+
+export interface FacilitiesDatasetAcceptedResponse extends BaseDatasetAcceptedResponse {
+	kind: "facilities";
+}
+
+export type DatasetAcceptedResponse = CourseOfferingsDatasetAcceptedResponse | FacilitiesDatasetAcceptedResponse;

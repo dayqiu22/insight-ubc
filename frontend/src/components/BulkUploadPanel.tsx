@@ -1,12 +1,18 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { getDatasetJob, uploadDataset } from "../api/uniflow";
-import type { DatasetStats, DatasetStatus } from "../types";
+import type {
+	CourseOfferingsDatasetStats,
+	DatasetKind,
+	DatasetStats,
+	DatasetStatus,
+	FacilitiesDatasetStats,
+} from "../types";
 
 const POLL_INTERVAL_MS = 750;
 const MAX_POLL_ATTEMPTS = 120;
 
 interface Props {
-	onCompleted?: () => void;
+	onCompleted?: (kind: DatasetKind) => void;
 }
 
 interface ApiErrorLike {
@@ -42,25 +48,51 @@ const formatError = (error: unknown): string => {
 	return error.message ?? error.error ?? "Request failed";
 };
 
-const statsEntries = (stats: DatasetStats): Array<[string, number]> => {
+const DATASET_KIND_OPTIONS: Array<{ value: DatasetKind; label: string; description: string }> = [
+	{
+		value: "course_offerings",
+		label: "Course offerings",
+		description: "Ingest courses and sections from the offerings archive.",
+	},
+	{
+		value: "facilities",
+		label: "Facilities",
+		description: "Ingest buildings and rooms from the campus archive.",
+	},
+];
+
+const statsEntries = (kind: DatasetKind, stats: DatasetStats): Array<[string, number]> => {
+	if (kind === "facilities") {
+		const facilitiesStats = stats as FacilitiesDatasetStats;
+		return [
+			["buildings_added", facilitiesStats.buildings_added],
+			["buildings_modified", facilitiesStats.buildings_modified],
+			["rooms_added", facilitiesStats.rooms_added],
+			["rooms_modified", facilitiesStats.rooms_modified],
+		];
+	}
+
+	const courseStats = stats as CourseOfferingsDatasetStats;
 	return [
-		["files_total", stats.files_total],
-		["files_processed", stats.files_processed],
-		["files_skipped", stats.files_skipped],
-		["courses_seen", stats.courses_seen],
-		["courses_added", stats.courses_added],
-		["courses_modified", stats.courses_modified],
-		["sections_seen", stats.sections_seen],
-		["sections_added", stats.sections_added],
-		["sections_modified", stats.sections_modified],
+		["files_total", courseStats.files_total],
+		["files_processed", courseStats.files_processed],
+		["files_skipped", courseStats.files_skipped],
+		["courses_seen", courseStats.courses_seen],
+		["courses_added", courseStats.courses_added],
+		["courses_modified", courseStats.courses_modified],
+		["sections_seen", courseStats.sections_seen],
+		["sections_added", courseStats.sections_added],
+		["sections_modified", courseStats.sections_modified],
 	];
 };
 
 export default function BulkUploadPanel({ onCompleted }: Props) {
 	const [file, setFile] = useState<File | null>(null);
+	const [datasetKind, setDatasetKind] = useState<DatasetKind>("course_offerings");
 	const [submitting, setSubmitting] = useState(false);
 	const [polling, setPolling] = useState(false);
 	const [jobId, setJobId] = useState<string | null>(null);
+	const [jobKind, setJobKind] = useState<DatasetKind | null>(null);
 	const [jobStatus, setJobStatus] = useState<DatasetStatus | null>(null);
 	const [message, setMessage] = useState<string>("");
 	const [stats, setStats] = useState<DatasetStats | null>(null);
@@ -81,12 +113,13 @@ export default function BulkUploadPanel({ onCompleted }: Props) {
 			}
 
 			setJobStatus(job.status);
+			setJobKind(job.kind);
 			setMessage(job.message);
 			setStats(job.stats);
 
 			if (job.status === "completed") {
 				setPolling(false);
-				onCompleted?.();
+				onCompleted?.(job.kind);
 				return;
 			}
 
@@ -116,17 +149,19 @@ export default function BulkUploadPanel({ onCompleted }: Props) {
 		setSubmitting(true);
 		setError(null);
 		setJobId(null);
+		setJobKind(null);
 		setJobStatus(null);
 		setMessage("");
 		setStats(null);
 
 		try {
-			const accepted = await uploadDataset(file);
+			const accepted = await uploadDataset(file, datasetKind);
 			if (!mountedRef.current) {
 				return;
 			}
 
 			setJobId(accepted.id);
+			setJobKind(accepted.kind);
 			setJobStatus(accepted.status);
 			setMessage(accepted.message);
 			setPolling(true);
@@ -147,10 +182,28 @@ export default function BulkUploadPanel({ onCompleted }: Props) {
 		<section className="bulk-upload-panel">
 			<div className="bulk-upload-header">
 				<h2>Bulk Upload</h2>
-				<p>Upload a zipped course-offerings dataset to ingest courses and sections.</p>
+				<p>Upload either a course-offerings archive or a facilities archive through the v2 dataset API.</p>
 			</div>
 
 			<form className="bulk-upload-form" onSubmit={handleSubmit}>
+				<div className="bulk-upload-kind-row">
+					<label className="bulk-upload-kind-label" htmlFor="dataset-kind">
+						Dataset kind
+					</label>
+					<select
+						id="dataset-kind"
+						className="bulk-upload-kind-select"
+						value={datasetKind}
+						disabled={submitting || polling}
+						onChange={(event) => setDatasetKind(event.target.value as DatasetKind)}
+					>
+						{DATASET_KIND_OPTIONS.map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
+					</select>
+				</div>
 				<div className="bulk-upload-row">
 					<input
 						type="file"
@@ -163,7 +216,7 @@ export default function BulkUploadPanel({ onCompleted }: Props) {
 					</button>
 				</div>
 				<p className="bulk-upload-note">
-					Dataset kind is fixed to <code>course_offerings</code>.
+					{DATASET_KIND_OPTIONS.find((option) => option.value === datasetKind)?.description}
 				</p>
 			</form>
 
@@ -172,15 +225,18 @@ export default function BulkUploadPanel({ onCompleted }: Props) {
 			{jobId && (
 				<div className="dataset-status-card">
 					<div className="dataset-status-header">
-						<span className="dataset-job-id">Job ID: {jobId}</span>
+						<div className="dataset-status-meta">
+							<span className="dataset-job-id">Job ID: {jobId}</span>
+							{jobKind && <span className="dataset-job-kind">Kind: {jobKind}</span>}
+						</div>
 						{jobStatus && <span className={`status-badge status-${jobStatus}`}>{jobStatus}</span>}
 					</div>
 					{message && <p className="dataset-status-message">{message}</p>}
 					{polling && <p className="dataset-status-polling">Checking status every 750ms...</p>}
 
-					{stats && jobStatus !== "processing" && (
+					{stats && jobKind && jobStatus !== "processing" && (
 						<div className="dataset-stats-grid">
-							{statsEntries(stats).map(([label, value]) => (
+							{statsEntries(jobKind, stats).map(([label, value]) => (
 								<div key={label} className="dataset-stat-item">
 									<span className="dataset-stat-label">{label}</span>
 									<span className="dataset-stat-value">{value}</span>
