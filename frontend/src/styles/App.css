@@ -222,6 +222,11 @@ body {
 	grid-template-columns: minmax(360px, 0.8fr) minmax(480px, 1.2fr);
 }
 
+.app-content-insights {
+	grid-template-columns: repeat(2, minmax(320px, 1fr));
+	align-items: start;
+}
+
 .column {
 	background: white;
 	border-radius: 8px;
@@ -252,6 +257,236 @@ body {
 
 .sections-column .column-header {
 	border-left: 4px solid #4facfe;
+}
+
+.insight-panel {
+	min-height: 0;
+}
+
+.insight-panel-wide {
+	grid-column: 1 / -1;
+}
+
+.insight-subtitle {
+	margin-top: 0.35rem;
+	font-size: 0.92rem;
+	color: #6c757d;
+}
+
+.insight-overview {
+	padding: 1.5rem;
+	display: grid;
+	grid-template-columns: minmax(260px, 1.2fr) minmax(300px, 1fr);
+	gap: 1.25rem;
+}
+
+.insight-overview-copy h3 {
+	font-size: 1.3rem;
+	color: #212529;
+}
+
+.insight-overview-copy p {
+	margin-top: 0.75rem;
+	color: #5f6b78;
+	line-height: 1.6;
+	max-width: 60ch;
+}
+
+.insight-overview-metrics {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.85rem;
+}
+
+.insight-overview-stat {
+	background: linear-gradient(145deg, #f8fbff 0%, #eef3ff 100%);
+	border: 1px solid #dfe7ff;
+	border-radius: 10px;
+	padding: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.insight-overview-value {
+	font-size: 1.8rem;
+	font-weight: 700;
+	color: #4257d2;
+}
+
+.insight-overview-label {
+	font-size: 0.88rem;
+	color: #5f6b78;
+}
+
+.insight-controls {
+	padding: 1.2rem 1.5rem 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 0.9rem;
+}
+
+.insight-control {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.insight-control span {
+	font-size: 0.86rem;
+	font-weight: 600;
+	color: #495057;
+}
+
+.insight-control select {
+	width: 100%;
+	padding: 0.6rem;
+	border: 1px solid #ced4da;
+	border-radius: 6px;
+	font-size: 0.95rem;
+	font-family: inherit;
+}
+
+.insight-control select:focus {
+	outline: none;
+	border-color: #667eea;
+	box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+}
+
+.insight-detail-panel {
+	margin: 1rem 1.5rem 0;
+	padding: 0.85rem 1rem;
+	border-radius: 8px;
+	background: #f6f8fb;
+	color: #4d5966;
+	font-size: 0.92rem;
+	line-height: 1.5;
+}
+
+.insight-chart-frame {
+	padding: 1rem 1rem 1.25rem;
+}
+
+.insight-chart {
+	width: 100%;
+	height: auto;
+	display: block;
+}
+
+.insight-axis {
+	stroke: #adb5bd;
+	stroke-width: 1.5;
+}
+
+.insight-gridline {
+	stroke: #edf0f4;
+	stroke-width: 1;
+}
+
+.insight-axis-label {
+	fill: #7a8590;
+	font-size: 11px;
+}
+
+.insight-line {
+	stroke-width: 4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.insight-line-course {
+	stroke: #4facfe;
+}
+
+.insight-point {
+	fill: #667eea;
+	stroke: white;
+	stroke-width: 3;
+	transition: fill 0.15s ease;
+}
+
+.insight-point-active {
+	fill: #2d5bff;
+}
+
+.insight-point-halo {
+	fill: rgba(45, 91, 255, 0.12);
+	stroke: rgba(45, 91, 255, 0.35);
+	stroke-width: 2;
+}
+
+.insight-point-hit-area {
+	fill: transparent;
+	stroke: transparent;
+	cursor: pointer;
+}
+
+.insight-point-hit-area:focus {
+	outline: none;
+}
+
+.insight-bar {
+	fill: #667eea;
+	rx: 6;
+	cursor: pointer;
+	transition:
+		fill 0.15s ease,
+		opacity 0.15s ease;
+}
+
+.insight-bar:hover,
+.insight-bar:focus,
+.insight-bar-active {
+	fill: #4257d2;
+}
+
+.insight-bar-label,
+.insight-value-label {
+	fill: #495057;
+	font-size: 12px;
+}
+
+.capacity-chart-shell {
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+}
+
+.insight-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	padding: 0 0.5rem;
+}
+
+.insight-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.55rem;
+	border-radius: 999px;
+	background: #f5f7fb;
+	color: #495057;
+	font-size: 0.85rem;
+}
+
+.insight-legend-swatch {
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 999px;
+	flex-shrink: 0;
+}
+
+.insight-segment-active {
+	filter: brightness(0.92);
+	stroke: rgba(255, 255, 255, 0.95);
+	stroke-width: 2;
+}
+
+.insight-empty-state {
+	min-height: 260px;
+	display: grid;
+	place-items: center;
 }
 
 .list {
@@ -669,6 +904,19 @@ body {
 		grid-template-columns: 1fr;
 		gap: 1rem;
 		padding: 1rem;
+	}
+
+	.app-content-insights {
+		grid-template-columns: 1fr;
+	}
+
+	.insight-panel-wide {
+		grid-column: auto;
+	}
+
+	.insight-overview {
+		grid-template-columns: 1fr;
+		padding: 1.25rem;
 	}
 
 	.column {

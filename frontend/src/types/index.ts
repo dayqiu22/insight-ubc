@@ -98,3 +98,19 @@ export interface FacilitiesDatasetAcceptedResponse extends BaseDatasetAcceptedRe
 }
 
 export type DatasetAcceptedResponse = CourseOfferingsDatasetAcceptedResponse | FacilitiesDatasetAcceptedResponse;
+
+export interface CourseInsightRecord {
+	dept: string;
+	code: string;
+	year: number;
+	avg: number;
+	pass: number;
+	fail: number;
+}
+
+export interface FacilitiesInsightRecord {
+	name: string;
+	building: string;
+	type: string;
+	seats: number;
+}

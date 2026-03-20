@@ -6,8 +6,9 @@ import SectionForm from "./components/SectionForm";
 import SectionList from "./components/SectionList";
 import type { Course, DatasetKind, Section } from "./types";
 import BulkUploadPanel from "./components/BulkUploadPanel";
+import InsightsPanel from "./components/InsightsPanel";
 
-type AppMode = "explorer" | "search";
+type AppMode = "explorer" | "search" | "insights";
 type View = "list" | "add" | "edit";
 
 function App() {
@@ -82,7 +83,7 @@ function App() {
 	return (
 		<div className="app">
 			<header className="app-header">
-				<h1>InsightUBC - Course Explorer</h1>
+				<h1>InsightUBC</h1>
 				<div className="tab-nav">
 					<button
 						type="button"
@@ -97,6 +98,13 @@ function App() {
 						onClick={() => setAppMode("search")}
 					>
 						Advanced Search
+					</button>
+					<button
+						type="button"
+						className={`btn ${appMode === "insights" ? "btn-primary" : "btn-secondary"}`}
+						onClick={() => setAppMode("insights")}
+					>
+						Insights
 					</button>
 				</div>
 			</header>
@@ -158,8 +166,10 @@ function App() {
 						)}
 					</div>
 				</div>
-			) : (
+			) : appMode === "search" ? (
 				<SearchPanel />
+			) : (
+				<InsightsPanel />
 			)}
 		</div>
 	);
