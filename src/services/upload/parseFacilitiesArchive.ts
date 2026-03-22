@@ -90,9 +90,9 @@ const extractBuildingLinkRecord = (row: HtmlElement): ExtractedBuildingLinkRecor
 	const anchor = findFirstDescendantElementByTagName(titleCell, ANCHOR_TAG);
 	const link = anchor ? getAttributeValue(anchor, HREF_ATTRIBUTE) : null;
 	const shortname = getNormalizedTextContent(shortnameCell);
-	const fullname = getNormalizedTextContent(titleCell);
+	const fullname = anchor ? getNormalizedTextContent(anchor) : getNormalizedTextContent(titleCell);
 	const address = getNormalizedTextContent(addressCell);
-	if (!link || shortname.length === 0 || fullname.length === 0 || address.length === 0) {
+	if (!link) {
 		return null;
 	}
 
@@ -114,11 +114,11 @@ const extractRoomRecord = (row: HtmlElement): ExtractedFacilityRoom | null => {
 	const href = hrefAnchor
 		? getAttributeValue(hrefAnchor, HREF_ATTRIBUTE)
 		: getAttributeValue(anchor ?? numberCell, HREF_ATTRIBUTE);
-	const number = getNormalizedTextContent(numberCell);
+	const number = anchor ? getNormalizedTextContent(anchor) : getNormalizedTextContent(numberCell);
 	const seats = getNormalizedTextContent(seatsCell);
 	const furniture = getNormalizedTextContent(furnitureCell);
 	const type = getNormalizedTextContent(typeCell);
-	if (!href || number.length === 0 || seats.length === 0 || furniture.length === 0 || type.length === 0) {
+	if (!href || number.length === 0) {
 		return null;
 	}
 

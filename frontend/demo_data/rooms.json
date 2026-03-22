@@ -1080,6 +1080,15 @@
     "seats": 94
   },
   {
+    "id": "LASR_105",
+    "building": "LASR",
+    "number": "105",
+    "type": "",
+    "furniture": "Classroom-Fixed Tablets",
+    "href": "http://students.ubc.ca/campus/discover/buildings-and-classrooms/room/LASR-105",
+    "seats": 60
+  },
+  {
     "id": "LASR_107",
     "building": "LASR",
     "number": "107",

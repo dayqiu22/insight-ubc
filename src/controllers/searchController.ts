@@ -59,11 +59,11 @@ const postSearch = async (req: Request, res: Response): Promise<void> => {
 		return;
 	}
 	const columns: string[] = query.OPTIONS.COLUMNS;
-	const projectedRes = projectResources(filteredRes, columns);
-	let finalRes: any[] = projectedRes;
+	let finalRes: any[] = filteredRes;
 	if (query.TRANSFORMATIONS) {
-		finalRes = applyTransformations(projectedRes, query.TRANSFORMATIONS);
+		finalRes = applyTransformations(finalRes, query.TRANSFORMATIONS);
 	}
+	finalRes = projectResources(finalRes, columns);
 	const order: Order | undefined = query.OPTIONS.ORDER;
 	if (typeof order === "string") {
 		finalRes = orderResources(finalRes, order);
@@ -135,11 +135,14 @@ const combineFacilities = (building: Building | null, room: Room): Facilities =>
 const validateQuery = (query: Query, kind: string, isV1: boolean): void => {
 	const where = query.WHERE;
 	validateWhere(where);
-	const options = query.OPTIONS;
-	validateOptions(options, kind, isV1);
+
+	let applyKeys: string[] | undefined = undefined;
 	if (query.TRANSFORMATIONS) {
-		validatTransformations(query.TRANSFORMATIONS, options.COLUMNS, kind);
+		applyKeys = validatTransformations(query.TRANSFORMATIONS, kind, isV1);
 	}
+
+	const options = query.OPTIONS;
+	validateOptions(options, kind, isV1, applyKeys);
 };
 
 const validateWhere = (where: any): void => {
@@ -150,22 +153,31 @@ const validateWhere = (where: any): void => {
 	}
 };
 
-const validateOptions = (options: Options, kind: string, isV1: boolean): void => {
+const validateOptions = (options: Options, kind: string, isV1: boolean, applyKeys?: string[]): void => {
 	if (!options) {
 		throw new Error(QueryError.MISSING_OPTIONS);
 	} else if (Object.keys(options).length === 0 || typeof options !== "object" || Array.isArray(options)) {
 		throw new Error(QueryError.INVALID_OPTIONS_FORMAT);
 	}
 	const columns: string[] = options.COLUMNS;
-	validateOptionsColumns(columns, kind, isV1);
+	validateOptionsColumns(columns, kind, isV1, applyKeys);
 	const order: Order | undefined = options.ORDER;
 	validateOptionsOrder(order, columns, isV1);
 };
 
-const validateOptionsColumns = (columns: string[], kind: string, isV1: boolean): void => {
+const validateOptionsColumns = (columns: string[], kind: string, isV1: boolean, applyKeys?: string[]): void => {
 	if (!columns || !Array.isArray(columns) || columns.length === 0) {
 		throw new Error(QueryError.MISSING_COLUMNS);
-	} else if (
+	}
+
+	if (applyKeys) {
+		if (!columns.every((col: string) => applyKeys.includes(col))) {
+			throw new Error(QueryError.COLUMNS_NOT_IN_GROUP_OR_APPLY);
+		}
+		return;
+	}
+
+	if (
 		kind === COURSE_OFFERINGS_KIND &&
 		!columns.every((col: string) => COURSE_FIELDS.includes(col) || SECTION_FIELDS.includes(col))
 	) {
@@ -187,17 +199,19 @@ const validateOptionsColumns = (columns: string[], kind: string, isV1: boolean):
 };
 
 const validateOptionsOrder = (order: Order | undefined, columns: string[], isV1: boolean): void => {
-	if (order) {
+	if (order !== undefined) {
 		if (typeof order === "string") {
 			if (!columns.includes(order)) {
 				throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
 			}
-		} else if (!isV1 && typeof order === "object") {
-			if (!(order.dir in SortDirection)) {
+		} else if (!isV1 && typeof order === "object" && !Array.isArray(order)) {
+			if (!order.dir || !(order.dir in SortDirection)) {
 				throw new Error(QueryError.INVALID_SORT_DIRECTION);
+			} else if (!Array.isArray(order.keys) || order.keys.length < 1) {
+				throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
 			} else if (order.keys.length > 1 && !order.keys.every((key: string) => columns.includes(key))) {
 				throw new Error(QueryError.ALL_ORDER_KEYS_IN_COLUMNS);
-			} else if (order.keys.length < 1 || !columns.includes(order.keys[0])) {
+			} else if (order.keys.length === 1 && !columns.includes(order.keys[0])) {
 				throw new Error(QueryError.ORDER_KEY_NOT_IN_COLUMNS);
 			}
 		} else {
@@ -206,23 +220,25 @@ const validateOptionsOrder = (order: Order | undefined, columns: string[], isV1:
 	}
 };
 
-const validatTransformations = (transformations: any, columns: string[], kind: string): void => {
+const validatTransformations = (transformations: any, kind: string, isV1: boolean): string[] => {
 	const group = transformations.GROUP;
 	const apply = transformations.APPLY;
 	if (!group) throw new Error(QueryError.MISSING_GROUP_IN_TRANSFORMATIONS);
 	if (!apply) throw new Error(QueryError.MISSING_APPLY_IN_TRANSFORMATIONS);
 	if (!Array.isArray(group) || group.length === 0) throw new Error(QueryError.INVALID_GROUP_ARRAY);
 	if (!Array.isArray(apply)) throw new Error(QueryError.INVALID_APPLY_ARRAY);
-	const applyIncludedKeys = validateApply(apply, columns);
-	const allTransformColumns = [...group, ...applyIncludedKeys];
-	if (!columns.every((col: string) => allTransformColumns.includes(col))) {
-		throw new Error(QueryError.COLUMNS_NOT_IN_GROUP_OR_APPLY);
-	}
+
+	validateOptionsColumns(group, kind, isV1);
+
+	const validBaseFields =
+		kind === COURSE_OFFERINGS_KIND ? [...COURSE_FIELDS, ...SECTION_FIELDS] : [...BUILDING_FIELDS, ...ROOM_FIELDS];
+
+	const applyKeys = validateApply(apply, validBaseFields);
+	return [...group, ...applyKeys];
 };
 
-const validateApply = (apply: ApplyRule[], columns: string[]): string[] => {
+const validateApply = (apply: ApplyRule[], validBaseFields: string[]): string[] => {
 	const existingApplyKeys: string[] = [];
-	const includedKeys: string[] = [];
 	apply.forEach((rule) => {
 		const applyKey = Object.keys(rule)[0];
 		if (existingApplyKeys.includes(applyKey)) throw new Error(QueryError.DUPLICATE_APPLYKEY);
@@ -231,14 +247,13 @@ const validateApply = (apply: ApplyRule[], columns: string[]): string[] => {
 		const applyOp = rule[applyKey] as any;
 		const applyToken: ApplyToken = Object.keys(applyOp)[0] as ApplyToken;
 		const key = applyOp[applyToken];
-		includedKeys.push(key);
 		if (!(applyToken in ApplyToken)) throw new Error(QueryError.INVALID_APPLYTOKEN);
-		if (!columns.includes(key)) throw new Error(QueryError.INVALID_APPLY_RULE);
+		if (!validBaseFields.includes(key)) throw new Error(QueryError.INVALID_APPLY_RULE);
 		if (applyToken !== ApplyToken.COUNT && !ALL_MFIELDS.includes(key)) {
 			throw new Error(QueryError.INVALID_APPLY_TARGET);
 		}
 	});
-	return includedKeys;
+	return existingApplyKeys;
 };
 
 export { postSearch };
