@@ -641,7 +641,7 @@ describe("REST API v2 facilities search endpoint", function () {
 			const query = {
 				WHERE: {},
 				OPTIONS: {
-					COLUMNS: ["type", "seats", "name"],
+					COLUMNS: ["type", "maxSeats", "minSeats", "avgSeats", "sumSeats", "countBuildings"],
 				},
 				TRANSFORMATIONS: {
 					GROUP: ["type"],
@@ -671,7 +671,7 @@ describe("REST API v2 facilities search endpoint", function () {
 			const query = {
 				WHERE: {},
 				OPTIONS: {
-					COLUMNS: ["name", "type", "seats"],
+					COLUMNS: ["name", "type", "maxSeats"],
 				},
 				TRANSFORMATIONS: {
 					GROUP: ["name", "type"],

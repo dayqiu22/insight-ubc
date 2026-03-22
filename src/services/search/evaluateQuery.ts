@@ -125,8 +125,11 @@ const evaluateIs = <Type>(filter: any, allResources: Type[]): Type[] => {
 		typeof svalue !== "string"
 	) {
 		throw new Error(QueryError.INVALID_IS_FORMAT);
-	} else if (svalue.includes("*") && !(svalue.startsWith("*") || svalue.endsWith("*"))) {
-		throw new Error(QueryError.INVALID_ASTERISK_PLACEMENT);
+	} else {
+		let stripped = svalue;
+		if (stripped.startsWith("*")) stripped = stripped.substring(1);
+		if (stripped.endsWith("*")) stripped = stripped.substring(0, stripped.length - 1);
+		if (stripped.includes("*")) throw new Error(QueryError.INVALID_ASTERISK_PLACEMENT);
 	}
 
 	filterRes = getFilteredResourcesBySField(sfield as keyof Type, svalue, allResources);
@@ -239,35 +242,40 @@ const applyTransformations = <Type>(result: Type[], transformations: Transformat
 	return aggregatedResults;
 };
 
+const calculateTotal = <Type>(validItems: Type[], field: keyof Type): Decimal => {
+	return validItems.reduce((acc: Decimal, item: Type) => acc.add(new Decimal(item[field] as number)), new Decimal(0));
+};
+
 const applyTransformRules = <Type>(groupResult: any, group: Type[], applyRules: any[]): any => {
 	for (const rule of applyRules) {
 		const applyKey = Object.keys(rule)[0];
-		const applyOp = rule[applyKey] as any;
-		const applyToken: ApplyToken = Object.keys(applyOp)[0] as ApplyToken;
-		const field = applyOp[applyToken] as keyof Type;
-
-		if (applyToken === ApplyToken.MAX) {
-			const max = Math.max(...group.map((item: Type) => Number(item[field])));
-			groupResult[applyKey] = max;
-		} else if (applyToken === ApplyToken.MIN) {
-			const min = Math.min(...group.map((item: Type) => Number(item[field])));
-			groupResult[applyKey] = min;
-		} else if (applyToken === ApplyToken.AVG) {
-			const total = group.reduce(
-				(acc: Decimal, item: Type) => acc.add(new Decimal(item[field] as number)),
-				new Decimal(0)
-			);
-			const avg = total.toNumber() / group.length;
-			groupResult[applyKey] = Number(avg.toFixed(2));
-		} else if (applyToken === ApplyToken.SUM) {
-			const total = group.reduce(
-				(acc: Decimal, item: Type) => acc.add(new Decimal(item[field] as number)),
-				new Decimal(0)
-			);
-			groupResult[applyKey] = Number(total.toFixed(2));
-		} else if (applyToken === ApplyToken.COUNT) {
-			const uniqueValues = new Set(group.map((item: Type) => item[field]));
+		const applyToken = Object.keys(rule[applyKey])[0] as ApplyToken;
+		const field = rule[applyKey][applyToken] as keyof Type;
+		const validItems = group.filter((item: Type) => item[field] !== undefined);
+		if (applyToken === ApplyToken.COUNT) {
+			const uniqueValues = new Set(validItems.map((item: Type) => item[field]));
 			groupResult[applyKey] = uniqueValues.size;
+			continue;
+		}
+		const vals = validItems.map((item: Type) => Number(item[field]));
+		const total = calculateTotal(validItems, field);
+		if (applyToken === ApplyToken.MAX) {
+			groupResult[applyKey] = vals.length > 0 ? Math.max(...vals) : 0;
+		} else if (applyToken === ApplyToken.MIN) {
+			groupResult[applyKey] = vals.length > 0 ? Math.min(...vals) : 0;
+		} else if (applyToken === ApplyToken.AVG) {
+			if (validItems.length === 0) {
+				groupResult[applyKey] = 0;
+			} else {
+				const avg = total.toNumber() / validItems.length;
+				groupResult[applyKey] = Number(avg.toFixed(2));
+			}
+		} else if (applyToken === ApplyToken.SUM) {
+			if (validItems.length === 0) {
+				groupResult[applyKey] = 0;
+			} else {
+				groupResult[applyKey] = Number(total.toFixed(2));
+			}
 		}
 	}
 };
