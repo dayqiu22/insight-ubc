@@ -5,11 +5,17 @@ import { QueryError } from "../searchErrors";
 abstract class ComparisonFilter {
 	protected abstract invalidFormatMessage: string;
 	protected validFields: string[] = CO_MFIELDS.concat(FA_MFIELDS);
+	protected mfield!: string;
+	protected mvalue!: number;
+
+	protected initialize(filter: any): void {
+		this.mfield = Object.keys(filter)[0];
+		this.mvalue = filter[this.mfield];
+	}
 
 	protected validateFilter(filter: any): void {
-		const mfield = Object.keys(filter)[0];
-		const mvalue = filter[mfield];
-		if (!this.validFields.includes(mfield) || Object.keys(filter).length !== 1 || typeof mvalue !== "number") {
+		this.initialize(filter);
+		if (!this.validFields.includes(this.mfield) || Object.keys(filter).length !== 1 || typeof this.mvalue !== "number") {
 			throw new Error(this.invalidFormatMessage);
 		}
 	}
@@ -20,9 +26,7 @@ export class LtFilter extends ComparisonFilter implements FilterStrategy {
 
 	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
-		const mfield = Object.keys(filter)[0];
-		const mvalue = filter[mfield];
-		return resources.filter((item: any) => item[mfield] < mvalue);
+		return resources.filter((item: any) => item[this.mfield] < this.mvalue);
 	}
 }
 
@@ -31,9 +35,7 @@ export class GtFilter extends ComparisonFilter implements FilterStrategy {
 
 	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
-		const mfield = Object.keys(filter)[0];
-		const mvalue = filter[mfield];
-		return resources.filter((item: any) => item[mfield] > mvalue);
+		return resources.filter((item: any) => item[this.mfield] > this.mvalue);
 	}
 }
 
@@ -42,8 +44,6 @@ export class EqFilter extends ComparisonFilter implements FilterStrategy {
 
 	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
-		const mfield = Object.keys(filter)[0];
-		const mvalue = filter[mfield];
-		return resources.filter((item: any) => item[mfield] === mvalue);
+		return resources.filter((item: any) => item[this.mfield] === this.mvalue);
 	}
 }
