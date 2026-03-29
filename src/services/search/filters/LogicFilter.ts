@@ -47,7 +47,7 @@ export class AndFilter extends LogicFilter implements FilterStrategy {
 	protected isArray: boolean = true;
 	protected invalidFormatMessage: string = QueryError.INVALID_AND_ARRAY;
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		const subFilterResults = this.evaluateSubFilters(filter, resources);
 		return subFilterResults.reduce((acc, aresult) => {
 			const validIds = new Set(aresult.map((r: any) => r.id));
@@ -60,7 +60,7 @@ export class OrFilter extends LogicFilter implements FilterStrategy {
 	protected isArray: boolean = true;
 	protected invalidFormatMessage: string = QueryError.INVALID_OR_ARRAY;
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		const subFilterResults = this.evaluateSubFilters(filter, resources);
 		const flattendOr = subFilterResults.flat();
 		return Array.from(new Map(flattendOr.map((item: any) => [item.id, item])).values());
@@ -71,7 +71,7 @@ export class NotFilter extends LogicFilter implements FilterStrategy {
 	protected isArray: boolean = false;
 	protected invalidFormatMessage: string = QueryError.INVALID_NOT_FORMAT;
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		const subFilterResults = this.evaluateSubFilters(filter, resources);
 		const subFilterIds = new Set(subFilterResults[0].map((item: any) => item.id));
 		return resources.filter((item: any) => !subFilterIds.has(item.id));

@@ -16,7 +16,7 @@ export class FilterStrategyFactory {
 		[FilterType.IS]: new IsFilter(),
 	};
 
-	static getStrategy(filterType: FilterType): FilterStrategy {
+	public static getStrategy(filterType: FilterType): FilterStrategy {
 		if (!this.strategies[filterType]) {
 			throw new Error(QueryError.INVALID_WHERE_FORMAT);
 		}

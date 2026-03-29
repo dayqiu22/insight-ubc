@@ -18,7 +18,7 @@ abstract class ComparisonFilter {
 export class LtFilter extends ComparisonFilter implements FilterStrategy {
 	protected invalidFormatMessage: string = QueryError.INVALID_LT_FORMAT;
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
 		const mfield = Object.keys(filter)[0];
 		const mvalue = filter[mfield];
@@ -29,7 +29,7 @@ export class LtFilter extends ComparisonFilter implements FilterStrategy {
 export class GtFilter extends ComparisonFilter implements FilterStrategy {
 	protected invalidFormatMessage: string = QueryError.INVALID_GT_FORMAT;
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
 		const mfield = Object.keys(filter)[0];
 		const mvalue = filter[mfield];
@@ -40,7 +40,7 @@ export class GtFilter extends ComparisonFilter implements FilterStrategy {
 export class EqFilter extends ComparisonFilter implements FilterStrategy {
 	protected invalidFormatMessage: string = QueryError.INVALID_EQ_FORMAT;
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
 		const mfield = Object.keys(filter)[0];
 		const mvalue = filter[mfield];

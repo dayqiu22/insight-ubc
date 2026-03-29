@@ -20,7 +20,7 @@ export class IsFilter implements FilterStrategy {
 		}
 	}
 
-	evaluate<Type>(filter: any, resources: Type[]): Type[] {
+	public evaluate<Type>(filter: any, resources: Type[]): Type[] {
 		this.validateFilter(filter);
 		const sfield = Object.keys(filter)[0];
 		const svalue = filter[sfield];
