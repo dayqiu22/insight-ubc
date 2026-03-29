@@ -3,7 +3,7 @@ import { expect } from "chai";
 import request from "supertest";
 import { StatusCodes } from "http-status-codes";
 import { Application, createApp } from "../../src/App";
-import { QueryError } from "../../src/helpers/searchConstHelpers";
+import { QueryError } from "../../src/services/search/searchErrors";
 import { EXPECT_OBJECT, FACILITIES_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const {
