@@ -1,6 +1,32 @@
 import Decimal from "decimal.js";
-import { FilterType, Sort, SortDirection, Transformations, ApplyToken } from "./searchTypes";
+import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query } from "./searchTypes";
 import { FilterStrategyFactory } from "./filters/FilterStrategyFactory";
+import { validateQuery } from "./validateQuery";
+import { DatasetHandlerFactory } from "./datasets/DatasetHandlerFactory";
+
+export const performSearch = async (query: Query, kind: string, isV1: boolean): Promise<any[]> => {
+	validateQuery(query, kind, isV1);
+
+	const where = query.WHERE;
+	let resources = await DatasetHandlerFactory.getHandler(kind).generateResources();
+	resources = await filterResources(where, resources);
+
+	if (query.TRANSFORMATIONS) {
+		resources = applyTransformations(resources, query.TRANSFORMATIONS);
+	}
+
+	const columns = query.OPTIONS.COLUMNS;
+	resources = projectResources(resources, columns);
+
+	const order = query.OPTIONS.ORDER;
+	if (typeof order === "string") {
+		resources = orderResources(resources, order);
+	} else if (typeof order === "object") {
+		resources = sortResources(resources, order);
+	}
+
+	return resources;
+};
 
 const evaluateFilter = <Type>(filterType: FilterType, filter: any, allResources: Type[]): Type[] => {
 	const strategy = FilterStrategyFactory.getStrategy(filterType);
