@@ -10,7 +10,6 @@ import {
 	Query,
 	COURSE_FIELDS,
 	SECTION_FIELDS,
-	QueryError,
 	MAX_RESULT_LIMIT,
 	CourseSection,
 	Facilities,
@@ -23,7 +22,8 @@ import {
 	ALL_MFIELDS,
 	Order,
 	Options,
-} from "../helpers/searchConstHelpers";
+} from "../services/search/searchTypes";
+import { QueryError } from "../services/search/searchErrors";
 import {
 	filterResources,
 	projectResources,

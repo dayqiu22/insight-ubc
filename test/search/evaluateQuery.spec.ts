@@ -6,7 +6,8 @@ import {
 	sortResources,
 	applyTransformations,
 } from "../../src/services/search/evaluateQuery";
-import { CourseSection, QueryError, SortDirection, ApplyToken } from "../../src/helpers/searchConstHelpers";
+import { CourseSection, SortDirection, ApplyToken } from "../../src/services/search/searchTypes";
+import { QueryError } from "../../src/services/search/searchErrors";
 
 const expectToReject = async (promise: Promise<any>, errorType: any, errorMessage?: string): Promise<void> => {
 	let caught = false;
