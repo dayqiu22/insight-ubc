@@ -15,7 +15,11 @@ abstract class ComparisonFilter {
 
 	protected validateFilter(filter: any): void {
 		this.initialize(filter);
-		if (!this.validFields.includes(this.mfield) || Object.keys(filter).length !== 1 || typeof this.mvalue !== "number") {
+		if (
+			!this.validFields.includes(this.mfield) ||
+			Object.keys(filter).length !== 1 ||
+			typeof this.mvalue !== "number"
+		) {
 			throw new Error(this.invalidFormatMessage);
 		}
 	}

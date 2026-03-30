@@ -38,7 +38,12 @@ const validateOptions = (options: Options, handler: DatasetHandler, isV1: boolea
 	validateOptionsOrder(order, columns, isV1);
 };
 
-const validateOptionsColumns = (columns: string[], handler: DatasetHandler, isV1: boolean, applyKeys?: string[]): void => {
+const validateOptionsColumns = (
+	columns: string[],
+	handler: DatasetHandler,
+	isV1: boolean,
+	applyKeys?: string[]
+): void => {
 	if (!columns || !Array.isArray(columns) || columns.length === 0) {
 		throw new Error(QueryError.MISSING_COLUMNS);
 	}
