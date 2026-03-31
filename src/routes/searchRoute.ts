@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { postSearch } from "../controllers/searchController";
-import { validateSearchBody } from "../middleware/requestValidation";
+import { validateSearchBody } from "../middleware/searchValidation";
 
 const router = Router();
 
