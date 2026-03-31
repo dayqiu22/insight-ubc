@@ -3,7 +3,7 @@ import type { Query } from "../../src/services/search/searchTypes";
 const { expect } = require("chai") as typeof import("chai");
 const { COURSE_OFFERINGS_KIND, FACILITIES_KIND } =
 	require("../../src/helpers/reqResConstsHelpers") as typeof import("../../src/helpers/reqResConstsHelpers");
-const { QueryError } =
+const { InvalidQueryError, QueryError } =
 	require("../../src/services/search/searchErrors") as typeof import("../../src/services/search/searchErrors");
 const { ApplyToken, SortDirection } =
 	require("../../src/services/search/searchTypes") as typeof import("../../src/services/search/searchTypes");
@@ -47,7 +47,10 @@ describe("validateQuery", () => {
 			},
 		};
 
-		expect(() => validateQuery(query, FACILITIES_KIND, false)).to.throw(Error, QueryError.CANNOT_MIX_FIELDS);
+		expect(() => validateQuery(query, FACILITIES_KIND, false)).to.throw(
+			InvalidQueryError,
+			QueryError.CANNOT_MIX_FIELDS
+		);
 	});
 
 	it("rejects invalid v2 sort direction", () => {
@@ -59,7 +62,10 @@ describe("validateQuery", () => {
 			},
 		} as unknown as Query;
 
-		expect(() => validateQuery(query, FACILITIES_KIND, false)).to.throw(Error, QueryError.INVALID_SORT_DIRECTION);
+		expect(() => validateQuery(query, FACILITIES_KIND, false)).to.throw(
+			InvalidQueryError,
+			QueryError.INVALID_SORT_DIRECTION
+		);
 	});
 
 	it("rejects invalid APPLY token", () => {
@@ -74,7 +80,10 @@ describe("validateQuery", () => {
 			},
 		} as unknown as Query;
 
-		expect(() => validateQuery(query, FACILITIES_KIND, false)).to.throw(Error, QueryError.INVALID_APPLYTOKEN);
+		expect(() => validateQuery(query, FACILITIES_KIND, false)).to.throw(
+			InvalidQueryError,
+			QueryError.INVALID_APPLYTOKEN
+		);
 	});
 
 	it("rejects object ORDER in v1 queries", () => {
@@ -87,7 +96,7 @@ describe("validateQuery", () => {
 		};
 
 		expect(() => validateQuery(query, COURSE_OFFERINGS_KIND, true)).to.throw(
-			Error,
+			InvalidQueryError,
 			QueryError.ORDER_KEY_NOT_IN_COLUMNS
 		);
 	});

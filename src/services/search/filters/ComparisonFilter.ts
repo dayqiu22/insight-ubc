@@ -1,6 +1,6 @@
 import { FilterStrategy } from "./FilterStrategy";
 import { CO_MFIELDS, FA_MFIELDS } from "../searchTypes";
-import { QueryError } from "../searchErrors";
+import { InvalidQueryError, QueryError } from "../searchErrors";
 
 abstract class ComparisonFilter {
 	protected abstract invalidFormatMessage: string;
@@ -20,7 +20,7 @@ abstract class ComparisonFilter {
 			Object.keys(filter).length !== 1 ||
 			typeof this.mvalue !== "number"
 		) {
-			throw new Error(this.invalidFormatMessage);
+			throw new InvalidQueryError(this.invalidFormatMessage);
 		}
 	}
 }
