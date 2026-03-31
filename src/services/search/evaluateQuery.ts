@@ -21,7 +21,7 @@ export const performSearch = async (query: Query, kind: string, isV1: boolean): 
 
 	const order = query.OPTIONS.ORDER;
 	if (typeof order === "string") {
-		resources = orderResources(resources, order);
+		resources = sortResources(resources, { dir: SortDirection.UP, keys: [order] });
 	} else if (typeof order === "object") {
 		resources = sortResources(resources, order);
 	}
@@ -60,30 +60,30 @@ const projectResources = <Type>(result: Type[], columns: string[]): any[] => {
 	return projectedRes;
 };
 
+const compareSortableValues = (left: unknown, right: unknown): number => {
+	if (left === undefined || right === undefined) {
+		return 0;
+	}
+
+	if (typeof left === "number" && typeof right === "number") {
+		return left - right;
+	}
+
+	const leftString = String(left);
+	const rightString = String(right);
+	if (leftString < rightString) {
+		return -1;
+	}
+
+	if (leftString > rightString) {
+		return 1;
+	}
+
+	return 0;
+};
+
 const orderResources = <Type>(result: Type[], order: string): any[] => {
-	const sortedRes = result.sort((a, b) => {
-		const av = a[order as keyof Type];
-		const bv = b[order as keyof Type];
-
-		if (av === undefined || bv === undefined) {
-			return 0;
-		}
-
-		if (typeof av === "number" && typeof bv === "number") {
-			return av - bv;
-		}
-
-		const as = String(av);
-		const bs = String(bv);
-		if (as < bs) {
-			return -1;
-		} else if (as > bs) {
-			return 1;
-		} else {
-			return 0;
-		}
-	});
-	return sortedRes;
+	return sortResources(result, { dir: SortDirection.UP, keys: [order] });
 };
 
 const sortResources = <Type>(result: Type[], order: Sort): any[] => {
@@ -91,19 +91,9 @@ const sortResources = <Type>(result: Type[], order: Sort): any[] => {
 		for (const key of order.keys) {
 			const av = a[key];
 			const bv = b[key];
-
-			if (av === bv) {
-				continue;
-			}
-
-			if (typeof av === "number" && typeof bv === "number") {
-				if (av < bv) return order.dir === SortDirection.UP ? -1 : 1;
-				if (av > bv) return order.dir === SortDirection.UP ? 1 : -1;
-			} else {
-				const as = String(av);
-				const bs = String(bv);
-				if (as < bs) return order.dir === SortDirection.UP ? -1 : 1;
-				if (as > bs) return order.dir === SortDirection.UP ? 1 : -1;
+			const comparison = compareSortableValues(av, bv);
+			if (comparison !== 0) {
+				return order.dir === SortDirection.UP ? comparison : -comparison;
 			}
 		}
 		return 0;
