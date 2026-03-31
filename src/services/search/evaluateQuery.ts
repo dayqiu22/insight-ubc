@@ -1,8 +1,9 @@
 import Decimal from "decimal.js";
-import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query } from "./searchTypes";
+import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query, MAX_RESULT_LIMIT } from "./searchTypes";
 import { FilterStrategyFactory } from "./filters/FilterStrategyFactory";
 import { validateQuery } from "./validateQuery";
 import { DatasetHandlerFactory } from "./datasets/DatasetHandlerFactory";
+import { TooManyResultsError } from "./searchErrors";
 
 export const performSearch = async (query: Query, kind: string, isV1: boolean): Promise<any[]> => {
 	validateQuery(query, kind, isV1);
@@ -23,6 +24,10 @@ export const performSearch = async (query: Query, kind: string, isV1: boolean): 
 		resources = orderResources(resources, order);
 	} else if (typeof order === "object") {
 		resources = sortResources(resources, order);
+	}
+
+	if (resources.length > MAX_RESULT_LIMIT) {
+		throw new TooManyResultsError(MAX_RESULT_LIMIT);
 	}
 
 	return resources;

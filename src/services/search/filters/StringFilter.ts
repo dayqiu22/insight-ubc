@@ -1,6 +1,6 @@
 import { FilterStrategy } from "./FilterStrategy";
 import { CO_SFIELDS, FA_SFIELDS } from "../searchTypes";
-import { QueryError } from "../searchErrors";
+import { InvalidQueryError, QueryError } from "../searchErrors";
 
 export class IsFilter implements FilterStrategy {
 	private invalidFormatMessage: string = QueryError.INVALID_IS_FORMAT;
@@ -11,12 +11,12 @@ export class IsFilter implements FilterStrategy {
 		const sfield = Object.keys(filter)[0];
 		const svalue = filter[sfield];
 		if (!this.validFields.includes(sfield) || Object.keys(filter).length !== 1 || typeof svalue !== "string") {
-			throw new Error(this.invalidFormatMessage);
+			throw new InvalidQueryError(this.invalidFormatMessage);
 		} else {
 			let stripped = svalue.trim();
 			if (stripped.startsWith("*")) stripped = stripped.substring(1);
 			if (stripped.endsWith("*")) stripped = stripped.substring(0, stripped.length - 1);
-			if (stripped.includes("*")) throw new Error(this.invalidAsteriskMessage);
+			if (stripped.includes("*")) throw new InvalidQueryError(this.invalidAsteriskMessage);
 		}
 	}
 

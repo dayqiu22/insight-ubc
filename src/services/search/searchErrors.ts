@@ -28,3 +28,28 @@ export enum QueryError {
 	DUPLICATE_APPLYKEY = "Duplicate applykey in APPLY",
 	INVALID_APPLYKEY = "applykey cannot be empty or contain underscore",
 }
+
+export class SearchError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = new.target.name;
+		Object.setPrototypeOf(this, new.target.prototype);
+	}
+}
+
+export class InvalidQueryError extends SearchError {}
+
+export class InvalidSearchKindError extends InvalidQueryError {
+	constructor(message: string = "Invalid kind") {
+		super(message);
+	}
+}
+
+export class TooManyResultsError extends SearchError {
+	public readonly limit: number;
+
+	constructor(limit: number) {
+		super(`Query would return more than ${limit} results`);
+		this.limit = limit;
+	}
+}

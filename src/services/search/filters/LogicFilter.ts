@@ -1,7 +1,7 @@
 import { FilterStrategyFactory } from "./FilterStrategyFactory";
 import { FilterStrategy } from "./FilterStrategy";
 import { FilterType } from "../searchTypes";
-import { QueryError } from "../searchErrors";
+import { InvalidQueryError, QueryError } from "../searchErrors";
 
 abstract class LogicFilter {
 	protected abstract isArray: boolean;
@@ -10,11 +10,11 @@ abstract class LogicFilter {
 	private validateFilter(filter: any): void {
 		if (this.isArray) {
 			if (!Array.isArray(filter) || filter.length === 0) {
-				throw new Error(this.invalidFormatMessage);
+				throw new InvalidQueryError(this.invalidFormatMessage);
 			}
 		} else {
 			if (typeof filter !== "object" || Array.isArray(filter) || Object.keys(filter).length !== 1) {
-				throw new Error(this.invalidFormatMessage);
+				throw new InvalidQueryError(this.invalidFormatMessage);
 			}
 		}
 	}
@@ -26,7 +26,7 @@ abstract class LogicFilter {
 			subFilterResults = filter.map((subFilter: any): Type[] => {
 				const subFilterType = Object.keys(subFilter)[0] as FilterType;
 				if (!Object.values(FilterType).includes(subFilterType)) {
-					throw new Error(this.invalidFormatMessage);
+					throw new InvalidQueryError(this.invalidFormatMessage);
 				}
 				const subStrategy = FilterStrategyFactory.getStrategy(subFilterType);
 				return subStrategy.evaluate(subFilter[subFilterType], resources);
@@ -34,7 +34,7 @@ abstract class LogicFilter {
 		} else {
 			const subFilterType = Object.keys(filter)[0] as FilterType;
 			if (!Object.values(FilterType).includes(subFilterType)) {
-				throw new Error(this.invalidFormatMessage);
+				throw new InvalidQueryError(this.invalidFormatMessage);
 			}
 			const subStrategy = FilterStrategyFactory.getStrategy(subFilterType);
 			subFilterResults.push(subStrategy.evaluate(filter[subFilterType], resources));

@@ -2,6 +2,7 @@ import { DatasetHandler } from "./DatasetHandler";
 import { CourseOfferingsHandler } from "./CourseOfferingHandler";
 import { FacilitiesHandler } from "./FacilitiesHandler";
 import { COURSE_OFFERINGS_KIND, FACILITIES_KIND } from "../../../helpers/reqResConstsHelpers";
+import { InvalidSearchKindError } from "../searchErrors";
 
 export class DatasetHandlerFactory {
 	private static handlers: Record<string, DatasetHandler> = {
@@ -11,7 +12,7 @@ export class DatasetHandlerFactory {
 
 	public static getHandler(kind: string): DatasetHandler {
 		if (!this.handlers[kind]) {
-			throw new Error("Invalid kind");
+			throw new InvalidSearchKindError();
 		}
 		return this.handlers[kind];
 	}

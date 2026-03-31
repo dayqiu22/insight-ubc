@@ -9,7 +9,6 @@ import {
 	EXPECT_STRING,
 	EXPECT_NUMBER,
 	EXPECT_INTEGER,
-	EXPECT_OBJECT,
 	COURSE_OFFERINGS_KIND,
 	EXPECT_COURSE_OFFERINGS,
 	EXPECT_KIND,
@@ -185,45 +184,6 @@ const validateRoomBody = (req: Request, res: Response, next: NextFunction): void
 	next();
 };
 
-const validateObjectField = (value: any, fieldName: string, fields: any): any => {
-	if (value === undefined) {
-		fields[fieldName] = MISSING;
-	} else if (typeof value !== "object" || value === null || Array.isArray(value)) {
-		fields[fieldName] = EXPECT_OBJECT;
-	}
-	return fields;
-};
-
-const validateSearchBody = (req: Request, res: Response, next: NextFunction): void => {
-	let fields: any = {};
-	if (!req.body) {
-		fields.kind = MISSING;
-		fields.query = MISSING;
-		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
-		return;
-	}
-	const { kind, query } = req.body;
-	const isV1 = req.originalUrl.includes("/v1");
-	if (kind === undefined) {
-		fields.kind = MISSING;
-	} else if (isV1) {
-		if (typeof kind !== "string" || kind !== COURSE_OFFERINGS_KIND) {
-			fields.kind = EXPECT_COURSE_OFFERINGS;
-		}
-	} else {
-		if (typeof kind !== "string" || (kind !== COURSE_OFFERINGS_KIND && kind !== FACILITIES_KIND)) {
-			fields.kind = EXPECT_KIND;
-		}
-	}
-	fields = validateObjectField(query, "query", fields);
-
-	if (Object.keys(fields).length > 0) {
-		res.status(StatusCodes.UNPROCESSABLE_ENTITY).json(validationFailedResponse(fields));
-		return;
-	}
-	next();
-};
-
 const validateDatasetUploadBody = (req: Request, res: Response, next: NextFunction): void => {
 	const fields: any = {};
 	const kind = req.body?.kind;
@@ -257,7 +217,6 @@ export {
 	validateSectionBody,
 	validateBuildingBody,
 	validateRoomBody,
-	validateSearchBody,
 	validatePaginationParams,
 	validateDatasetUploadBody,
 };

@@ -1,13 +1,16 @@
 import { expect } from "chai";
 import {
+	performSearch,
 	projectResources,
 	orderResources,
 	filterResources,
 	sortResources,
 	applyTransformations,
 } from "../../src/services/search/evaluateQuery";
-import { CourseSection, SortDirection, ApplyToken } from "../../src/services/search/searchTypes";
-import { QueryError } from "../../src/services/search/searchErrors";
+import { CourseSection, SortDirection, ApplyToken, MAX_RESULT_LIMIT } from "../../src/services/search/searchTypes";
+import { InvalidQueryError, QueryError, TooManyResultsError } from "../../src/services/search/searchErrors";
+import { DatasetHandlerFactory } from "../../src/services/search/datasets/DatasetHandlerFactory";
+import { COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
 
 const expectToReject = async (promise: Promise<any>, errorType: any, errorMessage?: string): Promise<void> => {
 	let caught = false;
@@ -447,13 +450,14 @@ describe("evaluateQuery methods", () => {
 		const emptyData: CourseSection[] = [];
 		it("should throw an error for invalid WHERE filter format", async () => {
 			const filter = { INVALID: { avg: 90 } };
-			await expectToReject(filterResources(filter, emptyData), Error, QueryError.INVALID_WHERE_FORMAT);
+			const result = filterResources(filter, emptyData);
+			await expectToReject(result, InvalidQueryError, QueryError.INVALID_WHERE_FORMAT);
 		});
 
 		it("should throw an error for invalid AND array", async () => {
 			await expectToReject(
 				filterResources({ AND: { IS: { dept: "math" } } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_AND_ARRAY
 			);
 			await expectToReject(
@@ -463,12 +467,12 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_AND_ARRAY
 			);
 			await expectToReject(
 				filterResources({ AND: [{ INVALID: { avg: 90 } }] }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_AND_ARRAY
 			);
 		});
@@ -476,7 +480,7 @@ describe("evaluateQuery methods", () => {
 		it("should throw an error for invalid OR array", async () => {
 			await expectToReject(
 				filterResources({ OR: { IS: { dept: "math" } } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_OR_ARRAY
 			);
 			await expectToReject(
@@ -486,18 +490,22 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_OR_ARRAY
 			);
 			await expectToReject(
 				filterResources({ OR: [{ INVALID: { avg: 90 } }] }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_OR_ARRAY
 			);
 		});
 
 		it("should throw an error for invalid NOT format", async () => {
-			await expectToReject(filterResources({ NOT: "invalid" }, emptyData), Error, QueryError.INVALID_NOT_FORMAT);
+			await expectToReject(
+				filterResources({ NOT: "invalid" }, emptyData),
+				InvalidQueryError,
+				QueryError.INVALID_NOT_FORMAT
+			);
 			await expectToReject(
 				filterResources(
 					{
@@ -505,23 +513,27 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_NOT_FORMAT
 			);
 			await expectToReject(
 				filterResources({ NOT: { IS: { dept: "math" }, EQ: { avg: 90 } } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_NOT_FORMAT
 			);
 			await expectToReject(
 				filterResources({ NOT: { INVALID: { avg: 90 } } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_NOT_FORMAT
 			);
 		});
 
 		it("should throw an error for invalid LT format", async () => {
-			await expectToReject(filterResources({ LT: { avg: "90" } }, emptyData), Error, QueryError.INVALID_LT_FORMAT);
+			await expectToReject(
+				filterResources({ LT: { avg: "90" } }, emptyData),
+				InvalidQueryError,
+				QueryError.INVALID_LT_FORMAT
+			);
 			await expectToReject(
 				filterResources(
 					{
@@ -529,7 +541,7 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_LT_FORMAT
 			);
 			await expectToReject(
@@ -539,13 +551,17 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_LT_FORMAT
 			);
 		});
 
 		it("should throw an error for invalid GT format", async () => {
-			await expectToReject(filterResources({ GT: { avg: "90" } }, emptyData), Error, QueryError.INVALID_GT_FORMAT);
+			await expectToReject(
+				filterResources({ GT: { avg: "90" } }, emptyData),
+				InvalidQueryError,
+				QueryError.INVALID_GT_FORMAT
+			);
 			await expectToReject(
 				filterResources(
 					{
@@ -553,7 +569,7 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_GT_FORMAT
 			);
 			await expectToReject(
@@ -563,13 +579,17 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_GT_FORMAT
 			);
 		});
 
 		it("should throw an error for invalid EQ format", async () => {
-			await expectToReject(filterResources({ EQ: { avg: "90" } }, emptyData), Error, QueryError.INVALID_EQ_FORMAT);
+			await expectToReject(
+				filterResources({ EQ: { avg: "90" } }, emptyData),
+				InvalidQueryError,
+				QueryError.INVALID_EQ_FORMAT
+			);
 			await expectToReject(
 				filterResources(
 					{
@@ -577,7 +597,7 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_EQ_FORMAT
 			);
 			await expectToReject(
@@ -587,7 +607,7 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_EQ_FORMAT
 			);
 		});
@@ -600,17 +620,17 @@ describe("evaluateQuery methods", () => {
 					},
 					emptyData
 				),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_IS_FORMAT
 			);
 			await expectToReject(
 				filterResources({ IS: { invalidField: "math" } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_IS_FORMAT
 			);
 			await expectToReject(
 				filterResources({ IS: { dept: "math", title: "calculus" } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_IS_FORMAT
 			);
 		});
@@ -618,7 +638,7 @@ describe("evaluateQuery methods", () => {
 		it("should throw an error for invalid asterisk placement", async () => {
 			await expectToReject(
 				filterResources({ IS: { dept: "m*th" } }, emptyData),
-				Error,
+				InvalidQueryError,
 				QueryError.INVALID_ASTERISK_PLACEMENT
 			);
 		});
@@ -741,6 +761,40 @@ describe("evaluateQuery methods", () => {
 				{ instructor: "Bob", year: 2021, maxAvg: 85 },
 				{ instructor: "Charlie", year: 2019, maxAvg: 95 },
 			]);
+		});
+	});
+
+	describe("performSearch", () => {
+		it("throws TooManyResultsError when the result exceeds the max limit", async () => {
+			const handlers = (DatasetHandlerFactory as any).handlers;
+			const originalCourseHandler = handlers[COURSE_OFFERINGS_KIND];
+			handlers[COURSE_OFFERINGS_KIND] = {
+				getValidColumns: (): string[] => ["title", "dept", "code"],
+				generateResources: async (): Promise<any[]> =>
+					Array.from({ length: MAX_RESULT_LIMIT + 1 }, (_, index) => ({
+						id: `course_${index}`,
+						title: "Test Course",
+						dept: "cpsc",
+						code: `${index}`,
+					})),
+			};
+
+			const query = {
+				WHERE: {},
+				OPTIONS: {
+					COLUMNS: ["title", "dept", "code"],
+				},
+			};
+
+			try {
+				await expectToReject(
+					performSearch(query, COURSE_OFFERINGS_KIND, true),
+					TooManyResultsError,
+					`Query would return more than ${MAX_RESULT_LIMIT} results`
+				);
+			} finally {
+				handlers[COURSE_OFFERINGS_KIND] = originalCourseHandler;
+			}
 		});
 	});
 });
