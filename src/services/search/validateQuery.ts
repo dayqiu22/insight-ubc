@@ -11,7 +11,7 @@ export const validateQuery = (query: Query, kind: string, isV1: boolean): void =
 
 	let applyKeys: string[] | undefined = undefined;
 	if (query.TRANSFORMATIONS) {
-		applyKeys = validatTransformations(query.TRANSFORMATIONS, handler, isV1);
+		applyKeys = validateTransformations(query.TRANSFORMATIONS, handler, isV1);
 	}
 
 	const options = query.OPTIONS;
@@ -91,7 +91,7 @@ const validateOptionsOrder = (order: Order | undefined, columns: string[], isV1:
 	}
 };
 
-const validatTransformations = (transformations: any, handler: DatasetHandler, isV1: boolean): string[] => {
+const validateTransformations = (transformations: any, handler: DatasetHandler, isV1: boolean): string[] => {
 	const group = transformations.GROUP;
 	const apply = transformations.APPLY;
 	if (!group) throw new Error(QueryError.MISSING_GROUP_IN_TRANSFORMATIONS);
