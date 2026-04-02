@@ -1,6 +1,7 @@
 import { ApplyToken } from "../searchTypes";
 import { ApplyStrategy } from "./ApplyStrategy";
 import { MaxStrategy, MinStrategy, AvgStrategy, SumStrategy, CountStrategy } from "./AggregationStrategies";
+import { InvalidQueryError, QueryError } from "../searchErrors";
 
 export class ApplyStrategyFactory {
 	private static strategies: Record<string, ApplyStrategy> = {
@@ -14,7 +15,7 @@ export class ApplyStrategyFactory {
 	public static getStrategy(token: ApplyToken): ApplyStrategy {
 		const strategy = this.strategies[token];
 		if (!strategy) {
-			throw new Error(`Strategy for token ${token} not found`);
+			throw new InvalidQueryError(QueryError.INVALID_APPLYTOKEN);
 		}
 		return strategy;
 	}

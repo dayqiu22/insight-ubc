@@ -1,4 +1,3 @@
-import Decimal from "decimal.js";
 import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query, MAX_RESULT_LIMIT } from "./searchTypes";
 import { FilterStrategyFactory } from "./filters/FilterStrategyFactory";
 import { validateQuery } from "./validateQuery";
@@ -104,25 +103,42 @@ const sortResources = <Type>(result: Type[], order: Sort): any[] => {
 
 const groupAndTransform = <Type>(result: Type[], transformations: Transformations): any[] => {
 	const sortedResult = sortResources(result, { dir: SortDirection.UP, keys: transformations.GROUP });
+	const groupedResults = groupResults(sortedResult, transformations.GROUP);
+	const applyRules = parseApplyRules<Type>(transformations.APPLY);
+	return aggregateGroups(groupedResults, transformations.GROUP, applyRules);
+};
+
+const groupResults = <Type>(sortedResult: Type[], groupKeys: string[]): Map<string, Type[]> => {
 	const groupedResults = new Map<string, Type[]>();
 	for (const item of sortedResult) {
-		const key = transformations.GROUP.map((col: string) => item[col as keyof Type]).join(",");
+		const key = groupKeys.map((col: string) => item[col as keyof Type]).join(",");
 		if (!groupedResults.has(key)) {
 			groupedResults.set(key, []);
 		}
 		groupedResults.get(key)!.push(item);
 	}
-	const aggregatedResults: any[] = [];
+	return groupedResults;
+};
 
+const parseApplyRules = <Type>(apply: any[]): any[] => {
+	return apply.map((rule: any) => {
+		const applyKey = Object.keys(rule)[0];
+		const applyToken = Object.keys(rule[applyKey])[0] as ApplyToken;
+		const field = rule[applyKey][applyToken] as keyof Type;
+		const strategy = ApplyStrategyFactory.getStrategy(applyToken);
+		return { applyKey, field, strategy };
+	});
+};
+
+const aggregateGroups = <Type>(groupedResults: Map<string, Type[]>, groupKeys: string[], applyRules: any[]): any[] => {
+	const aggregatedResults: any[] = [];
 	for (const group of groupedResults.values()) {
 		const groupResult: any = {};
-
 		const firstItem = group[0];
-		for (const g of transformations.GROUP) {
+		for (const g of groupKeys) {
 			groupResult[g] = firstItem[g as keyof Type];
 		}
-
-		applyTransformRules(groupResult, group, transformations.APPLY);
+		applyTransformRules(groupResult, group, applyRules);
 		aggregatedResults.push(groupResult);
 	}
 	return aggregatedResults;
@@ -130,14 +146,9 @@ const groupAndTransform = <Type>(result: Type[], transformations: Transformation
 
 const applyTransformRules = <Type>(groupResult: any, group: Type[], applyRules: any[]): any => {
 	for (const rule of applyRules) {
-		const applyKey = Object.keys(rule)[0];
-		const applyToken = Object.keys(rule[applyKey])[0] as ApplyToken;
-		const field = rule[applyKey][applyToken] as keyof Type;
-
-		const validItems = group.filter((item: Type) => item[field] !== undefined);
-		const strategy = ApplyStrategyFactory.getStrategy(applyToken);
-		groupResult[applyKey] = strategy.calculate(validItems, field);
+		const validItems = group.filter((item: Type) => item[rule.field as keyof Type] !== undefined);
+		groupResult[rule.applyKey] = rule.strategy.calculate(validItems, rule.field);
 	}
 };
 
-export { filterResources, projectResources, orderResources, sortResources, groupAndTransform as applyTransformations };
+export { filterResources, projectResources, orderResources, sortResources, groupAndTransform };

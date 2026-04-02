@@ -6,21 +6,21 @@ const calculateTotal = <Type>(validItems: Type[], field: keyof Type): Decimal =>
 };
 
 export class MaxStrategy implements ApplyStrategy {
-	calculate<Type>(validItems: Type[], field: keyof Type): number {
+	public calculate<Type>(validItems: Type[], field: keyof Type): number {
 		const vals = validItems.map((item: Type) => Number(item[field]));
 		return vals.length > 0 ? Math.max(...vals) : 0;
 	}
 }
 
 export class MinStrategy implements ApplyStrategy {
-	calculate<Type>(validItems: Type[], field: keyof Type): number {
+	public calculate<Type>(validItems: Type[], field: keyof Type): number {
 		const vals = validItems.map((item: Type) => Number(item[field]));
 		return vals.length > 0 ? Math.min(...vals) : 0;
 	}
 }
 
 export class AvgStrategy implements ApplyStrategy {
-	calculate<Type>(validItems: Type[], field: keyof Type): number {
+	public calculate<Type>(validItems: Type[], field: keyof Type): number {
 		if (validItems.length === 0) return 0;
 		const total = calculateTotal(validItems, field);
 		const avg = total.toNumber() / validItems.length;
@@ -29,7 +29,7 @@ export class AvgStrategy implements ApplyStrategy {
 }
 
 export class SumStrategy implements ApplyStrategy {
-	calculate<Type>(validItems: Type[], field: keyof Type): number {
+	public calculate<Type>(validItems: Type[], field: keyof Type): number {
 		if (validItems.length === 0) return 0;
 		const total = calculateTotal(validItems, field);
 		return Number(total.toFixed(2));
@@ -37,7 +37,7 @@ export class SumStrategy implements ApplyStrategy {
 }
 
 export class CountStrategy implements ApplyStrategy {
-	calculate<Type>(validItems: Type[], field: keyof Type): number {
+	public calculate<Type>(validItems: Type[], field: keyof Type): number {
 		const uniqueValues = new Set(validItems.map((item: Type) => item[field]));
 		return uniqueValues.size;
 	}
