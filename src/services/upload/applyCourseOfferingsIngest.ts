@@ -1,5 +1,7 @@
-import { RawCourse, Courses } from "../../models/courses";
-import { Section, Sections } from "../../models/sections";
+import type { RawCourse } from "../../models/course";
+import type { Section } from "../../models/section";
+import { CourseRepository } from "../../repositories/courseRepository";
+import { SectionRepository } from "../../repositories/sectionRepository";
 import { IngestApplyStats, NormalizedCourse, NormalizedOffering, NormalizedSection } from "./types";
 
 interface IncomingMaps {
@@ -126,38 +128,38 @@ const upsertSections = (
 };
 
 const persistChangedResources = async (
-	courseModel: Courses,
-	sectionModel: Sections,
+	courseRepository: CourseRepository,
+	sectionRepository: SectionRepository,
 	existingCourses: RawCourse[],
 	existingSections: Section[],
 	coursesChanged: boolean,
 	sectionsChanged: boolean
 ): Promise<void> => {
 	if (coursesChanged) {
-		await courseModel.replaceAllCourses(existingCourses);
+		await courseRepository.replaceAllCourses(existingCourses);
 	}
 
 	if (sectionsChanged) {
-		await sectionModel.replaceAllSections(existingSections);
+		await sectionRepository.replaceAllSections(existingSections);
 	}
 };
 
 export const applyCourseOfferingsIngest = async (offerings: NormalizedOffering[]): Promise<IngestApplyStats> => {
-	const courseModel = new Courses();
-	const sectionModel = new Sections();
+	const courseRepository = new CourseRepository();
+	const sectionRepository = new SectionRepository();
 	const { incomingCourses, incomingSections } = buildIncomingMaps(offerings);
 	const stats = initializeApplyStats(incomingCourses.size, incomingSections.size);
 	const [existingCourses, existingSections] = await Promise.all([
-		courseModel.getAllCourses(),
-		sectionModel.getAllSections(),
+		courseRepository.getAllCourses(),
+		sectionRepository.getAllSections(),
 	]);
 
 	const coursesChanged = upsertCourses(existingCourses, incomingCourses, stats);
 	const sectionsChanged = upsertSections(existingSections, incomingSections, stats);
 
 	await persistChangedResources(
-		courseModel,
-		sectionModel,
+		courseRepository,
+		sectionRepository,
 		existingCourses,
 		existingSections,
 		coursesChanged,

@@ -1,18 +1,11 @@
 import fs from "fs/promises";
 import path from "path";
-
-export interface Building {
-	id: string;
-	name: string;
-	address: string;
-	lat: number;
-	lon: number;
-}
+import type { Building } from "../models/building";
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "buildings.json");
 
-export class Buildings {
+export class BuildingRepository {
 	private async loadBuildings(): Promise<Building[]> {
 		try {
 			const data = await fs.readFile(DATA_FILE, "utf-8");

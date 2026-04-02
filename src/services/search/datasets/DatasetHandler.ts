@@ -1,7 +1,6 @@
 // TODO: debulk controller and implement handler for "kind"
 export abstract class DatasetHandler {
 	protected abstract validColumns: string[];
-	protected abstract model: any;
 
 	public abstract generateResources(): Promise<any[]>;
 	public getValidColumns(): string[] {
@@ -10,8 +9,6 @@ export abstract class DatasetHandler {
 }
 
 export abstract class NestedDatasetHandler<P extends { id: string }, C, M> extends DatasetHandler {
-	protected abstract childModel: any;
-
 	public async generateResources(): Promise<M[]> {
 		const allOuterResource = await this.parentGetAll();
 		const allResources: M[] = (

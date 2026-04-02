@@ -1,17 +1,11 @@
 import fs from "fs/promises";
 import path from "path";
-
-export interface RawCourse {
-	id: string;
-	title: string;
-	dept: string;
-	code: string;
-}
+import type { RawCourse } from "../models/course";
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "courses.json");
 
-export class Courses {
+export class CourseRepository {
 	private async loadCourses(): Promise<RawCourse[]> {
 		try {
 			const data = await fs.readFile(DATA_FILE, "utf-8");

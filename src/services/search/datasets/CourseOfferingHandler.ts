@@ -1,19 +1,21 @@
 import { NestedDatasetHandler } from "./DatasetHandler";
-import { Courses, RawCourse } from "../../../models/courses";
-import { Sections, Section } from "../../../models/sections";
+import type { RawCourse } from "../../../models/course";
+import type { Section } from "../../../models/section";
+import { CourseRepository } from "../../../repositories/courseRepository";
+import { SectionRepository } from "../../../repositories/sectionRepository";
 import { CourseSection, COURSE_FIELDS, SECTION_FIELDS } from "../searchTypes";
 
 export class CourseOfferingsHandler extends NestedDatasetHandler<RawCourse, Section, CourseSection> {
 	protected validColumns = [...COURSE_FIELDS, ...SECTION_FIELDS];
-	protected model = new Courses();
-	protected childModel = new Sections();
+	private readonly parentRepository = new CourseRepository();
+	private readonly childRepository = new SectionRepository();
 
 	protected async parentGetAll(): Promise<RawCourse[]> {
-		return this.model.getAllCourses();
+		return this.parentRepository.getAllCourses();
 	}
 
 	protected async childGetAllByParentId(parentId: string): Promise<Section[]> {
-		return this.childModel.getAllSectionsByCourse(parentId);
+		return this.childRepository.getAllSectionsByCourse(parentId);
 	}
 
 	protected combineParentAndChild(parent: RawCourse, child: Section): CourseSection {
@@ -23,7 +25,15 @@ export class CourseOfferingsHandler extends NestedDatasetHandler<RawCourse, Sect
 			dept: "",
 			code: "",
 		};
-		const { id: sectionId, courseId: sectionCourseId, ...sectionNoId } = child;
+		const sectionId = child.id;
+		const sectionNoId = {
+			instructor: child.instructor,
+			year: child.year,
+			avg: child.avg,
+			pass: child.pass,
+			fail: child.fail,
+			audit: child.audit,
+		};
 		return { id: `${courseId}_${sectionId}`, ...courseNoId, ...sectionNoId };
 	}
 }

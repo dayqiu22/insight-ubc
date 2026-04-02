@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
-import { Section, Sections } from "../models/sections";
+import type { Section } from "../models/section";
+import { SectionRepository } from "../repositories/sectionRepository";
 import {
 	API_V1_BASE_URL,
 	COURSES_PREFIX,
@@ -10,7 +11,7 @@ import {
 } from "../helpers/reqResConstsHelpers";
 import { StatusCodes } from "http-status-codes";
 
-const sectionModel = new Sections();
+const sectionRepository = new SectionRepository();
 
 const getSectionLinks = async (courseId: string, sectionId: string): Promise<{ self: string; course: string }> => {
 	const url = `${API_V1_BASE_URL}/${COURSES_PREFIX}/${courseId}/${SECTIONS_PREFIX}/${sectionId}`;
@@ -25,7 +26,7 @@ const getSectionsPaginated = async (req: Request, res: Response): Promise<void> 
 	const offset: number = req.query.offset !== undefined ? Number(req.query.offset as string) : DEFAULT_OFFSET;
 
 	const course: string = req.params.course;
-	const sections: Section[] = await sectionModel.getAllSectionsByCourse(course);
+	const sections: Section[] = await sectionRepository.getAllSectionsByCourse(course);
 	const paginatedSections = sections.slice(offset, offset + limit);
 	const paginatedSectionsWithLinks = await Promise.all(
 		paginatedSections.map(async (section) => {
@@ -46,7 +47,7 @@ const getSectionsPaginated = async (req: Request, res: Response): Promise<void> 
 const getSectionById = async (req: Request, res: Response): Promise<void> => {
 	const course: string = req.params.course;
 	const id: string = req.params.section;
-	const section: Section | null = await sectionModel.getSectionByIdFromCourse(course, id);
+	const section: Section | null = await sectionRepository.getSectionByIdFromCourse(course, id);
 	if (section) {
 		const { courseId, ...rawSection } = section;
 		const links = await getSectionLinks(courseId, section.id);
@@ -61,7 +62,7 @@ const putSection = async (req: Request, res: Response): Promise<void> => {
 	const course: string = req.params.course;
 	const id: string = req.params.section;
 	const sectionData: Section = { ...req.body, id, courseId: course };
-	const result = await sectionModel.addUpdateSectionInCourse(sectionData);
+	const result = await sectionRepository.addUpdateSectionInCourse(sectionData);
 	if (!result) {
 		res.status(StatusCodes.NO_CONTENT).send();
 	} else {
@@ -75,7 +76,7 @@ const putSection = async (req: Request, res: Response): Promise<void> => {
 const deleteSection = async (req: Request, res: Response): Promise<void> => {
 	const course: string = req.params.course;
 	const id: string = req.params.section;
-	const deletedSection: Section | null = await sectionModel.deleteSectionFromCourse(course, id);
+	const deletedSection: Section | null = await sectionRepository.deleteSectionFromCourse(course, id);
 	if (deletedSection) {
 		const { courseId, ...rawSection } = deletedSection;
 		res.status(StatusCodes.OK).json(rawSection);

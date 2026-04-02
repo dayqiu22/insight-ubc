@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
-import { RawCourse, Courses } from "../models/courses";
-import { Sections } from "../models/sections";
+import type { RawCourse } from "../models/course";
+import { CourseRepository } from "../repositories/courseRepository";
+import { SectionRepository } from "../repositories/sectionRepository";
 import {
 	API_V1_BASE_URL,
 	COURSES_PREFIX,
@@ -11,8 +12,8 @@ import {
 } from "../helpers/reqResConstsHelpers";
 import { StatusCodes } from "http-status-codes";
 
-const courseModel = new Courses();
-const sectionModel = new Sections();
+const courseRepository = new CourseRepository();
+const sectionRepository = new SectionRepository();
 
 const getCourseLinks = async (courseId: string): Promise<{ self: string; sections: string }> => {
 	const url = `${API_V1_BASE_URL}/${COURSES_PREFIX}/${courseId}`;
@@ -27,7 +28,7 @@ const getCoursesPaginated = async (req: Request, res: Response): Promise<void> =
 	const limit: number = req.query.limit !== undefined ? Number(req.query.limit as string) : DEFAULT_LIMIT;
 	const offset: number = req.query.offset !== undefined ? Number(req.query.offset as string) : DEFAULT_OFFSET;
 
-	const courses: RawCourse[] = await courseModel.getAllCourses();
+	const courses: RawCourse[] = await courseRepository.getAllCourses();
 	const paginatedCourses = courses.slice(offset, offset + limit);
 	const paginatedCoursesWithLinks = await Promise.all(
 		paginatedCourses.map(async (course) => {
@@ -46,7 +47,7 @@ const getCoursesPaginated = async (req: Request, res: Response): Promise<void> =
 
 const getCourseById = async (req: Request, res: Response): Promise<void> => {
 	const id: string = req.params.course;
-	const course: RawCourse | null = await courseModel.getCourseById(id);
+	const course: RawCourse | null = await courseRepository.getCourseById(id);
 	if (course) {
 		const links = await getCourseLinks(course.id);
 		const courseWithLinks = { ...course, links };
@@ -59,7 +60,7 @@ const getCourseById = async (req: Request, res: Response): Promise<void> => {
 const putCourse = async (req: Request, res: Response): Promise<void> => {
 	const id: string = req.params.course;
 	const courseData: RawCourse = { ...req.body, id };
-	const result = await courseModel.addUpdateCourse(courseData);
+	const result = await courseRepository.addUpdateCourse(courseData);
 	if (!result) {
 		res.status(StatusCodes.NO_CONTENT).send();
 	} else {
@@ -71,9 +72,9 @@ const putCourse = async (req: Request, res: Response): Promise<void> => {
 
 const deleteCourse = async (req: Request, res: Response): Promise<void> => {
 	const id: string = req.params.course;
-	const deletedCourse: RawCourse | null = await courseModel.deleteCourse(id);
+	const deletedCourse: RawCourse | null = await courseRepository.deleteCourse(id);
 	if (deletedCourse) {
-		const deletedCount = await sectionModel.deleteAllSectionsFromCourse(id);
+		const deletedCount = await sectionRepository.deleteAllSectionsFromCourse(id);
 		const courseWithSections = { ...deletedCourse, sections: deletedCount };
 		res.status(StatusCodes.OK).json(courseWithSections);
 	} else {

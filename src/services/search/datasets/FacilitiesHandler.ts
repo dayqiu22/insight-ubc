@@ -1,19 +1,21 @@
 import { NestedDatasetHandler } from "./DatasetHandler";
-import { Building, Buildings } from "../../../models/buildings";
-import { Room, Rooms } from "../../../models/rooms";
+import type { Building } from "../../../models/building";
+import type { Room } from "../../../models/room";
+import { BuildingRepository } from "../../../repositories/buildingRepository";
+import { RoomRepository } from "../../../repositories/roomRepository";
 import { Facilities, BUILDING_FIELDS, ROOM_FIELDS } from "../searchTypes";
 
 export class FacilitiesHandler extends NestedDatasetHandler<Building, Room, Facilities> {
 	protected validColumns = [...BUILDING_FIELDS, ...ROOM_FIELDS];
-	protected model = new Buildings();
-	protected childModel = new Rooms();
+	private readonly parentRepository = new BuildingRepository();
+	private readonly childRepository = new RoomRepository();
 
 	protected async parentGetAll(): Promise<Building[]> {
-		return this.model.getAllBuildings();
+		return this.parentRepository.getAllBuildings();
 	}
 
 	protected async childGetAllByParentId(parentId: string): Promise<Room[]> {
-		return this.childModel.getAllRoomsByBuilding(parentId);
+		return this.childRepository.getAllRoomsByBuilding(parentId);
 	}
 
 	protected combineParentAndChild(parent: Building, child: Room): Facilities {

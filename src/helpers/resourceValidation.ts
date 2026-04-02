@@ -1,5 +1,5 @@
-import type { Building } from "../models/buildings";
-import type { Room } from "../models/rooms";
+import type { Building } from "../models/building";
+import type { Room } from "../models/room";
 import { EXPECT_NUMBER, EXPECT_STRING, MISSING, MUST_MATCH_PARENT_BUILDING_IN_PATH } from "./reqResConstsHelpers";
 
 export type ValidationFields = Record<string, string>;
