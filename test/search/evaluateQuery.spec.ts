@@ -7,10 +7,11 @@ import {
 	sortResources,
 	groupAndTransform,
 } from "../../src/services/search/evaluateQuery";
-import { CourseSection, SortDirection, ApplyToken, MAX_RESULT_LIMIT } from "../../src/services/search/searchTypes";
+import { MAX_RESULT_LIMIT } from "../../src/services/search/searchConsts";
 import { InvalidQueryError, QueryError, TooManyResultsError } from "../../src/services/search/searchErrors";
 import { DatasetHandlerFactory } from "../../src/services/search/datasets/DatasetHandlerFactory";
 import { COURSE_OFFERINGS_KIND } from "../../src/helpers/reqResConstsHelpers";
+import { CourseSection, SortDirection, ApplyToken } from "../../src/models/search";
 
 const expectToReject = async (promise: Promise<any>, errorType: any, errorMessage?: string): Promise<void> => {
 	let caught = false;

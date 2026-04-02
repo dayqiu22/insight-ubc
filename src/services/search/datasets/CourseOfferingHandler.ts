@@ -3,7 +3,8 @@ import type { RawCourse } from "../../../models/course";
 import type { Section } from "../../../models/section";
 import { CourseRepository } from "../../../repositories/courseRepository";
 import { SectionRepository } from "../../../repositories/sectionRepository";
-import { CourseSection, COURSE_FIELDS, SECTION_FIELDS } from "../searchTypes";
+import { CourseSection } from "../../../models/search";
+import { COURSE_FIELDS, SECTION_FIELDS } from "../searchConsts";
 
 export class CourseOfferingsHandler extends NestedDatasetHandler<RawCourse, Section, CourseSection> {
 	protected validColumns = [...COURSE_FIELDS, ...SECTION_FIELDS];

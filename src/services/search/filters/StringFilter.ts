@@ -1,5 +1,5 @@
 import { FilterStrategy } from "./FilterStrategy";
-import { CO_SFIELDS, FA_SFIELDS } from "../searchTypes";
+import { CO_SFIELDS, FA_SFIELDS } from "../searchConsts";
 import { InvalidQueryError, QueryError } from "../searchErrors";
 
 export class IsFilter implements FilterStrategy {

@@ -1,4 +1,5 @@
-import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query, MAX_RESULT_LIMIT } from "./searchTypes";
+import { MAX_RESULT_LIMIT } from "./searchConsts";
+import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query } from "../../models/search";
 import { FilterStrategyFactory } from "./filters/FilterStrategyFactory";
 import { validateQuery } from "./validateQuery";
 import { DatasetHandlerFactory } from "./datasets/DatasetHandlerFactory";

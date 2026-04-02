@@ -1,6 +1,6 @@
 import { FilterStrategyFactory } from "./FilterStrategyFactory";
 import { FilterStrategy } from "./FilterStrategy";
-import { FilterType } from "../searchTypes";
+import { FilterType } from "../../../models/search";
 import { InvalidQueryError, QueryError } from "../searchErrors";
 
 abstract class LogicFilter {

@@ -1,12 +1,11 @@
-import type { Query } from "../../src/services/search/searchTypes";
+import type { Query } from "../../src/models/search";
 
 const { expect } = require("chai") as typeof import("chai");
 const { COURSE_OFFERINGS_KIND, FACILITIES_KIND } =
 	require("../../src/helpers/reqResConstsHelpers") as typeof import("../../src/helpers/reqResConstsHelpers");
 const { InvalidQueryError, QueryError } =
 	require("../../src/services/search/searchErrors") as typeof import("../../src/services/search/searchErrors");
-const { ApplyToken, SortDirection } =
-	require("../../src/services/search/searchTypes") as typeof import("../../src/services/search/searchTypes");
+const { ApplyToken, SortDirection } = require("../../src/models/search") as typeof import("../../src/models/search");
 const { validateQuery } =
 	require("../../src/services/search/validateQuery") as typeof import("../../src/services/search/validateQuery");
 

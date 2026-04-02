@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { Query } from "../services/search/searchTypes";
+import { Query } from "../models/search";
 import { performSearch } from "../services/search/evaluateQuery";
 
 const postSearch = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
