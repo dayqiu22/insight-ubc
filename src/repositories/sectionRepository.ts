@@ -1,24 +1,11 @@
 import fs from "fs/promises";
 import path from "path";
-
-export interface RawSection {
-	id: string;
-	instructor: string;
-	year: Number;
-	avg: Number;
-	pass: Number;
-	fail: Number;
-	audit: Number;
-}
-
-export interface Section extends RawSection {
-	courseId: string;
-}
+import type { Section } from "../models/section";
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "sections.json");
 
-export class Sections {
+export class SectionRepository {
 	private async loadSections(): Promise<Section[]> {
 		try {
 			const data = await fs.readFile(DATA_FILE, "utf-8");

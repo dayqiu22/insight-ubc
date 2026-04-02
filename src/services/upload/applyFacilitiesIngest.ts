@@ -1,6 +1,8 @@
-import { Building, Buildings } from "../../models/buildings";
-import { Room, Rooms } from "../../models/rooms";
+import type { Building } from "../../models/building";
+import type { Room } from "../../models/room";
 import { validateBuildingPayload, validateRoomPayload } from "../../helpers/resourceValidation";
+import { BuildingRepository } from "../../repositories/buildingRepository";
+import { RoomRepository } from "../../repositories/roomRepository";
 import { geolocateAddress } from "./geolocateAddress";
 import {
 	ExtractedFacilityBuilding,
@@ -194,19 +196,19 @@ const upsertRooms = (
 };
 
 const persistChangedResources = async (
-	buildingModel: Buildings,
-	roomModel: Rooms,
+	buildingRepository: BuildingRepository,
+	roomRepository: RoomRepository,
 	existingBuildings: Building[],
 	existingRooms: Room[],
 	buildingsChanged: boolean,
 	roomsChanged: boolean
 ): Promise<void> => {
 	if (buildingsChanged) {
-		await buildingModel.replaceAllBuildings(existingBuildings);
+		await buildingRepository.replaceAllBuildings(existingBuildings);
 	}
 
 	if (roomsChanged) {
-		await roomModel.replaceAllRooms(existingRooms);
+		await roomRepository.replaceAllRooms(existingRooms);
 	}
 };
 
@@ -214,22 +216,22 @@ export const applyFacilitiesIngest = async (
 	buildings: ExtractedFacilityBuilding[],
 	geolocate: GeolocateAddress = geolocateAddress
 ): Promise<FacilitiesIngestApplyStats> => {
-	const buildingModel = new Buildings();
-	const roomModel = new Rooms();
+	const buildingRepository = new BuildingRepository();
+	const roomRepository = new RoomRepository();
 	const normalizedResources = await Promise.all(
 		buildings.map(async (building) => normalizeBuilding(building, geolocate))
 	);
 	const { incomingBuildings, incomingRooms } = buildIncomingMaps(normalizedResources);
 	const stats = initializeApplyStats();
 	const [existingBuildings, existingRooms] = await Promise.all([
-		buildingModel.getAllBuildings(),
-		roomModel.getAllRooms(),
+		buildingRepository.getAllBuildings(),
+		roomRepository.getAllRooms(),
 	]);
 	const buildingsChanged = upsertBuildings(existingBuildings, incomingBuildings, stats);
 	const roomsChanged = upsertRooms(existingRooms, incomingRooms, stats);
 	await persistChangedResources(
-		buildingModel,
-		roomModel,
+		buildingRepository,
+		roomRepository,
 		existingBuildings,
 		existingRooms,
 		buildingsChanged,

@@ -1,7 +1,7 @@
 import fs from "fs/promises";
 import { expect } from "chai";
-import { Buildings } from "../../src/models/buildings";
-import { Rooms } from "../../src/models/rooms";
+import { BuildingRepository } from "../../src/repositories/buildingRepository";
+import { RoomRepository } from "../../src/repositories/roomRepository";
 import { applyFacilitiesIngest } from "../../src/services/upload/applyFacilitiesIngest";
 import type { ExtractedFacilityBuilding, Geolocation } from "../../src/services/upload/facilitiesTypes";
 
@@ -18,16 +18,16 @@ describe("applyFacilitiesIngest", () => {
 
 	it("returns zero stats for empty buildings and does not create resources", async () => {
 		const stats = await applyFacilitiesIngest([]);
-		const buildingModel = new Buildings();
-		const roomModel = new Rooms();
+		const buildingRepository = new BuildingRepository();
+		const roomRepository = new RoomRepository();
 		expect(stats).to.deep.equal({
 			buildings_added: 0,
 			buildings_modified: 0,
 			rooms_added: 0,
 			rooms_modified: 0,
 		});
-		expect(await buildingModel.getAllBuildings()).to.deep.equal([]);
-		expect(await roomModel.getAllRooms()).to.deep.equal([]);
+		expect(await buildingRepository.getAllBuildings()).to.deep.equal([]);
+		expect(await roomRepository.getAllRooms()).to.deep.equal([]);
 	});
 
 	it("adds new building and room resources when datastore is empty", async () => {
@@ -49,15 +49,15 @@ describe("applyFacilitiesIngest", () => {
 		];
 
 		const stats = await applyFacilitiesIngest(buildings, fixedGeolocation);
-		const buildingModel = new Buildings();
-		const roomModel = new Rooms();
+		const buildingRepository = new BuildingRepository();
+		const roomRepository = new RoomRepository();
 		expect(stats).to.deep.equal({
 			buildings_added: 1,
 			buildings_modified: 0,
 			rooms_added: 1,
 			rooms_modified: 0,
 		});
-		expect(await buildingModel.getAllBuildings()).to.deep.equal([
+		expect(await buildingRepository.getAllBuildings()).to.deep.equal([
 			{
 				id: "DMP",
 				name: "Hugh Dempster Pavilion",
@@ -66,7 +66,7 @@ describe("applyFacilitiesIngest", () => {
 				lon: -123.24807,
 			},
 		]);
-		expect(await roomModel.getAllRooms()).to.deep.equal([
+		expect(await roomRepository.getAllRooms()).to.deep.equal([
 			{
 				id: "DMP_101",
 				building: "DMP",
@@ -80,12 +80,12 @@ describe("applyFacilitiesIngest", () => {
 	});
 
 	it("modifies existing building and room resources when fields differ", async () => {
-		const buildingModel = new Buildings();
-		const roomModel = new Rooms();
-		await buildingModel.replaceAllBuildings([
+		const buildingRepository = new BuildingRepository();
+		const roomRepository = new RoomRepository();
+		await buildingRepository.replaceAllBuildings([
 			{ id: "DMP", name: "Old Name", address: "6245 Agronomy Road V6T 1Z4", lat: 49.26, lon: -123.25 },
 		]);
-		await roomModel.replaceAllRooms([
+		await roomRepository.replaceAllRooms([
 			{
 				id: "DMP_101",
 				building: "DMP",
@@ -123,14 +123,14 @@ describe("applyFacilitiesIngest", () => {
 			rooms_added: 0,
 			rooms_modified: 1,
 		});
-		expect(await buildingModel.getBuildingById("DMP")).to.deep.equal({
+		expect(await buildingRepository.getBuildingById("DMP")).to.deep.equal({
 			id: "DMP",
 			name: "Hugh Dempster Pavilion",
 			address: "6245 Agronomy Road V6T 1Z4",
 			lat: 49.26125,
 			lon: -123.24807,
 		});
-		expect(await roomModel.getRoomByIdFromBuilding("DMP", "DMP_101")).to.deep.equal({
+		expect(await roomRepository.getRoomByIdFromBuilding("DMP", "DMP_101")).to.deep.equal({
 			id: "DMP_101",
 			building: "DMP",
 			number: "101",
@@ -168,8 +168,8 @@ describe("applyFacilitiesIngest", () => {
 			rooms_added: 0,
 			rooms_modified: 0,
 		});
-		expect(await new Buildings().getAllBuildings()).to.deep.equal([]);
-		expect(await new Rooms().getAllRooms()).to.deep.equal([]);
+		expect(await new BuildingRepository().getAllBuildings()).to.deep.equal([]);
+		expect(await new RoomRepository().getAllRooms()).to.deep.equal([]);
 	});
 
 	it("keeps valid buildings even when every extracted room is invalid", async () => {
@@ -199,7 +199,7 @@ describe("applyFacilitiesIngest", () => {
 			rooms_added: 0,
 			rooms_modified: 0,
 		});
-		expect(await new Buildings().getAllBuildings()).to.have.lengthOf(1);
-		expect(await new Rooms().getAllRooms()).to.deep.equal([]);
+		expect(await new BuildingRepository().getAllBuildings()).to.have.lengthOf(1);
+		expect(await new RoomRepository().getAllRooms()).to.deep.equal([]);
 	});
 });

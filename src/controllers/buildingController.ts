@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { Buildings, Building } from "../models/buildings";
-import { Rooms } from "../models/rooms";
+import type { Building } from "../models/building";
+import { BuildingRepository } from "../repositories/buildingRepository";
+import { RoomRepository } from "../repositories/roomRepository";
 import {
 	API_V2_BASE_URL,
 	BUILDINGS_PREFIX,
@@ -11,8 +12,8 @@ import {
 	ROOMS_PREFIX,
 } from "../helpers/reqResConstsHelpers";
 
-const buildingModel = new Buildings();
-const roomModel = new Rooms();
+const buildingRepository = new BuildingRepository();
+const roomRepository = new RoomRepository();
 
 const getBuildingLinks = (buildingId: string): { self: string; rooms: string } => {
 	const url = `${API_V2_BASE_URL}/${BUILDINGS_PREFIX}/${buildingId}`;
@@ -26,7 +27,7 @@ const getBuildingsPaginated = async (req: Request, res: Response): Promise<void>
 	const limit = req.query.limit !== undefined ? Number(req.query.limit as string) : DEFAULT_LIMIT;
 	const offset = req.query.offset !== undefined ? Number(req.query.offset as string) : DEFAULT_OFFSET;
 
-	const buildings = await buildingModel.getAllBuildings();
+	const buildings = await buildingRepository.getAllBuildings();
 	const paginatedBuildings = buildings.slice(offset, offset + limit).map((building) => {
 		return { ...building, links: getBuildingLinks(building.id) };
 	});
@@ -41,7 +42,7 @@ const getBuildingsPaginated = async (req: Request, res: Response): Promise<void>
 
 const getBuildingById = async (req: Request, res: Response): Promise<void> => {
 	const id = req.params.building;
-	const building = await buildingModel.getBuildingById(id);
+	const building = await buildingRepository.getBuildingById(id);
 	if (!building) {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("building", id));
 		return;
@@ -53,7 +54,7 @@ const getBuildingById = async (req: Request, res: Response): Promise<void> => {
 const putBuilding = async (req: Request, res: Response): Promise<void> => {
 	const id = req.params.building;
 	const buildingData: Building = { ...req.body, id };
-	const result = await buildingModel.addUpdateBuilding(buildingData);
+	const result = await buildingRepository.addUpdateBuilding(buildingData);
 	if (!result) {
 		res.status(StatusCodes.NO_CONTENT).send();
 		return;
@@ -64,13 +65,13 @@ const putBuilding = async (req: Request, res: Response): Promise<void> => {
 
 const deleteBuilding = async (req: Request, res: Response): Promise<void> => {
 	const id = req.params.building;
-	const deletedBuilding = await buildingModel.deleteBuilding(id);
+	const deletedBuilding = await buildingRepository.deleteBuilding(id);
 	if (!deletedBuilding) {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("building", id));
 		return;
 	}
 
-	const deletedRooms = await roomModel.deleteAllRoomsFromBuilding(id);
+	const deletedRooms = await roomRepository.deleteAllRoomsFromBuilding(id);
 	res.status(StatusCodes.OK).json({ ...deletedBuilding, rooms: deletedRooms });
 };
 

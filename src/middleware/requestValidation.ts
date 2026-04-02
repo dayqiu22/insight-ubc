@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
-import { RawCourse, Courses } from "../models/courses";
-import { Buildings } from "../models/buildings";
+import type { RawCourse } from "../models/course";
+import { BuildingRepository } from "../repositories/buildingRepository";
+import { CourseRepository } from "../repositories/courseRepository";
 import { validateBuildingPayload, validateRoomPayload } from "../helpers/resourceValidation";
 import {
 	validationFailedResponse,
@@ -17,12 +18,12 @@ import {
 } from "../helpers/reqResConstsHelpers";
 import StatusCodes from "http-status-codes";
 
-const courseModel = new Courses();
-const buildingModel = new Buildings();
+const courseRepository = new CourseRepository();
+const buildingRepository = new BuildingRepository();
 
 const courseExists = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	const id: string = req.params.course;
-	const course: RawCourse | null = await courseModel.getCourseById(id);
+	const course: RawCourse | null = await courseRepository.getCourseById(id);
 	if (!course) {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("course", id));
 		return;
@@ -32,7 +33,7 @@ const courseExists = async (req: Request, res: Response, next: NextFunction): Pr
 
 const buildingExists = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 	const id = req.params.building;
-	const building = await buildingModel.getBuildingById(id);
+	const building = await buildingRepository.getBuildingById(id);
 	if (!building) {
 		res.status(StatusCodes.NOT_FOUND).json(notFoundResponse("building", id));
 		return;

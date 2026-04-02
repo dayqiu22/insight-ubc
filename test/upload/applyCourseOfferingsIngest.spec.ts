@@ -1,7 +1,9 @@
 import fs from "fs/promises";
 import { expect } from "chai";
-import { RawCourse, Courses } from "../../src/models/courses";
-import { Section, Sections } from "../../src/models/sections";
+import type { RawCourse } from "../../src/models/course";
+import type { Section } from "../../src/models/section";
+import { CourseRepository } from "../../src/repositories/courseRepository";
+import { SectionRepository } from "../../src/repositories/sectionRepository";
 import { applyCourseOfferingsIngest } from "../../src/services/upload/applyCourseOfferingsIngest";
 import { NormalizedOffering } from "../../src/services/upload/types";
 
@@ -43,18 +45,18 @@ const createOffering = (overrides?: {
 };
 
 const seedData = async (courses: RawCourse[], sections: Section[]): Promise<void> => {
-	const courseModel = new Courses();
-	const sectionModel = new Sections();
-	await courseModel.replaceAllCourses(courses);
-	await sectionModel.replaceAllSections(sections);
+	const courseRepository = new CourseRepository();
+	const sectionRepository = new SectionRepository();
+	await courseRepository.replaceAllCourses(courses);
+	await sectionRepository.replaceAllSections(sections);
 };
 
 const readData = async (): Promise<{ courses: RawCourse[]; sections: Section[] }> => {
-	const courseModel = new Courses();
-	const sectionModel = new Sections();
+	const courseRepository = new CourseRepository();
+	const sectionRepository = new SectionRepository();
 	return {
-		courses: await courseModel.getAllCourses(),
-		sections: await sectionModel.getAllSections(),
+		courses: await courseRepository.getAllCourses(),
+		sections: await sectionRepository.getAllSections(),
 	};
 };
 

@@ -1,20 +1,11 @@
 import fs from "fs/promises";
 import path from "path";
-
-export interface Room {
-	id: string;
-	building: string;
-	number: string;
-	type: string;
-	furniture: string;
-	href: string;
-	seats: number;
-}
+import type { Room } from "../models/room";
 
 const DATA_DIRECTORY = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIRECTORY, "rooms.json");
 
-export class Rooms {
+export class RoomRepository {
 	private async loadRooms(): Promise<Room[]> {
 		try {
 			const data = await fs.readFile(DATA_FILE, "utf-8");
