@@ -1,16 +1,3 @@
-export const COURSE_FIELDS = ["title", "dept", "code"];
-export const SECTION_FIELDS = ["avg", "pass", "fail", "audit", "year", "instructor"];
-export const BUILDING_FIELDS = ["name", "address", "lat", "lon"];
-export const ROOM_FIELDS = ["building", "number", "type", "furniture", "href", "seats"];
-export const CO_MFIELDS = ["avg", "pass", "fail", "audit", "year"];
-export const CO_SFIELDS = ["title", "dept", "code", "instructor"];
-export const FA_MFIELDS = ["lat", "lon", "seats"];
-export const FA_SFIELDS = ["name", "address", "building", "number", "type", "furniture", "href"];
-export const ALL_MFIELDS = [...CO_MFIELDS, ...FA_MFIELDS];
-export const MAX_RESULT_LIMIT = 5000;
-
-export type SupportedKinds = CourseSection | Facilities;
-
 export enum FilterType {
 	AND = "AND",
 	OR = "OR",

@@ -1,4 +1,4 @@
-import { ApplyToken } from "../searchTypes";
+import { ApplyToken } from "../../../models/search";
 import { ApplyStrategy } from "./ApplyStrategy";
 import { MaxStrategy, MinStrategy, AvgStrategy, SumStrategy, CountStrategy } from "./AggregationStrategies";
 import { InvalidQueryError, QueryError } from "../searchErrors";

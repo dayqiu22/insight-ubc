@@ -1,5 +1,5 @@
 import { FilterStrategy } from "./FilterStrategy";
-import { CO_MFIELDS, FA_MFIELDS } from "../searchTypes";
+import { CO_MFIELDS, FA_MFIELDS } from "../searchConsts";
 import { InvalidQueryError, QueryError } from "../searchErrors";
 
 abstract class ComparisonFilter {

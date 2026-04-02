@@ -1,4 +1,4 @@
-import { FilterType } from "../searchTypes";
+import { FilterType } from "../../../models/search";
 import { FilterStrategy } from "./FilterStrategy";
 import { AndFilter, OrFilter, NotFilter } from "./LogicFilter";
 import { LtFilter, GtFilter, EqFilter } from "./ComparisonFilter";

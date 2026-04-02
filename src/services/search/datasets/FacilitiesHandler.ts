@@ -3,7 +3,8 @@ import type { Building } from "../../../models/building";
 import type { Room } from "../../../models/room";
 import { BuildingRepository } from "../../../repositories/buildingRepository";
 import { RoomRepository } from "../../../repositories/roomRepository";
-import { Facilities, BUILDING_FIELDS, ROOM_FIELDS } from "../searchTypes";
+import { Facilities } from "../../../models/search";
+import { BUILDING_FIELDS, ROOM_FIELDS } from "../searchConsts";
 
 export class FacilitiesHandler extends NestedDatasetHandler<Building, Room, Facilities> {
 	protected validColumns = [...BUILDING_FIELDS, ...ROOM_FIELDS];

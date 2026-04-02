@@ -1,7 +1,8 @@
 import { DatasetHandlerFactory } from "./datasets/DatasetHandlerFactory";
 import { DatasetHandler } from "./datasets/DatasetHandler";
-import { Query, ApplyRule, ApplyToken, ALL_MFIELDS, Order, Options, SortDirection } from "./searchTypes";
 import { InvalidQueryError, QueryError } from "./searchErrors";
+import { Query, ApplyRule, ApplyToken, Order, Options, SortDirection } from "../../models/search";
+import { ALL_MFIELDS } from "./searchConsts";
 
 export const validateQuery = (query: Query, kind: string, isV1: boolean): void => {
 	const where = query.WHERE;
