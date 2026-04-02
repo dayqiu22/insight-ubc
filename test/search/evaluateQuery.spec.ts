@@ -5,7 +5,7 @@ import {
 	orderResources,
 	filterResources,
 	sortResources,
-	applyTransformations,
+	groupAndTransform,
 } from "../../src/services/search/evaluateQuery";
 import { CourseSection, SortDirection, ApplyToken, MAX_RESULT_LIMIT } from "../../src/services/search/searchTypes";
 import { InvalidQueryError, QueryError, TooManyResultsError } from "../../src/services/search/searchErrors";
@@ -644,7 +644,7 @@ describe("evaluateQuery methods", () => {
 		});
 	});
 
-	describe("applyTransformations", () => {
+	describe("groupAndTransform", () => {
 		const aggregateData: CourseSection[] = [
 			{
 				id: "course1_sec1",
@@ -719,7 +719,7 @@ describe("evaluateQuery methods", () => {
 					{ countInstructor: { [ApplyToken.COUNT]: "instructor" } },
 				],
 			};
-			const result = applyTransformations(aggregateData, transformations);
+			const result = groupAndTransform(aggregateData, transformations);
 			expect(result).to.deep.equal([
 				{
 					dept: "eng",
@@ -753,7 +753,7 @@ describe("evaluateQuery methods", () => {
 				GROUP: ["instructor", "year"],
 				APPLY: [{ maxAvg: { [ApplyToken.MAX]: "avg" } }],
 			};
-			const result = applyTransformations(aggregateData, transformations);
+			const result = groupAndTransform(aggregateData, transformations);
 			expect(result).to.deep.equal([
 				{ instructor: "Alice", year: 2019, maxAvg: 85 },
 				{ instructor: "Alice", year: 2020, maxAvg: 90 },
