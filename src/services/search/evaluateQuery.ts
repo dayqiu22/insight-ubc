@@ -3,6 +3,7 @@ import { FilterType, Sort, SortDirection, Transformations, ApplyToken, Query, MA
 import { FilterStrategyFactory } from "./filters/FilterStrategyFactory";
 import { validateQuery } from "./validateQuery";
 import { DatasetHandlerFactory } from "./datasets/DatasetHandlerFactory";
+import { ApplyStrategyFactory } from "./transformations/ApplyStrategyFactory";
 import { TooManyResultsError } from "./searchErrors";
 
 export const performSearch = async (query: Query, kind: string, isV1: boolean): Promise<any[]> => {
@@ -13,7 +14,7 @@ export const performSearch = async (query: Query, kind: string, isV1: boolean): 
 	resources = await filterResources(where, resources);
 
 	if (query.TRANSFORMATIONS) {
-		resources = applyTransformations(resources, query.TRANSFORMATIONS);
+		resources = groupAndTransform(resources, query.TRANSFORMATIONS);
 	}
 
 	const columns = query.OPTIONS.COLUMNS;
@@ -101,7 +102,7 @@ const sortResources = <Type>(result: Type[], order: Sort): any[] => {
 	return sortedRes;
 };
 
-const applyTransformations = <Type>(result: Type[], transformations: Transformations): any[] => {
+const groupAndTransform = <Type>(result: Type[], transformations: Transformations): any[] => {
 	const sortedResult = sortResources(result, { dir: SortDirection.UP, keys: transformations.GROUP });
 	const groupedResults = new Map<string, Type[]>();
 	for (const item of sortedResult) {
@@ -127,42 +128,16 @@ const applyTransformations = <Type>(result: Type[], transformations: Transformat
 	return aggregatedResults;
 };
 
-const calculateTotal = <Type>(validItems: Type[], field: keyof Type): Decimal => {
-	return validItems.reduce((acc: Decimal, item: Type) => acc.add(new Decimal(item[field] as number)), new Decimal(0));
-};
-
 const applyTransformRules = <Type>(groupResult: any, group: Type[], applyRules: any[]): any => {
 	for (const rule of applyRules) {
 		const applyKey = Object.keys(rule)[0];
 		const applyToken = Object.keys(rule[applyKey])[0] as ApplyToken;
 		const field = rule[applyKey][applyToken] as keyof Type;
+
 		const validItems = group.filter((item: Type) => item[field] !== undefined);
-		if (applyToken === ApplyToken.COUNT) {
-			const uniqueValues = new Set(validItems.map((item: Type) => item[field]));
-			groupResult[applyKey] = uniqueValues.size;
-			continue;
-		}
-		const vals = validItems.map((item: Type) => Number(item[field]));
-		const total = calculateTotal(validItems, field);
-		if (applyToken === ApplyToken.MAX) {
-			groupResult[applyKey] = vals.length > 0 ? Math.max(...vals) : 0;
-		} else if (applyToken === ApplyToken.MIN) {
-			groupResult[applyKey] = vals.length > 0 ? Math.min(...vals) : 0;
-		} else if (applyToken === ApplyToken.AVG) {
-			if (validItems.length === 0) {
-				groupResult[applyKey] = 0;
-			} else {
-				const avg = total.toNumber() / validItems.length;
-				groupResult[applyKey] = Number(avg.toFixed(2));
-			}
-		} else if (applyToken === ApplyToken.SUM) {
-			if (validItems.length === 0) {
-				groupResult[applyKey] = 0;
-			} else {
-				groupResult[applyKey] = Number(total.toFixed(2));
-			}
-		}
+		const strategy = ApplyStrategyFactory.getStrategy(applyToken);
+		groupResult[applyKey] = strategy.calculate(validItems, field);
 	}
 };
 
-export { filterResources, projectResources, orderResources, sortResources, applyTransformations };
+export { filterResources, projectResources, orderResources, sortResources, groupAndTransform as applyTransformations };
